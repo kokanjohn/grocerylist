@@ -114,7 +114,7 @@
     --c: #888;
     width: min(760px, 100%); height: min(440px, 100%);
     background: var(--paper); border-radius: 22px; overflow: hidden;
-    display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto 1fr;
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr;
     box-shadow: 0 20px 50px rgba(0,0,0,.4);
     animation: pop .16s ease-out;
   }
@@ -176,6 +176,11 @@
     font: inherit; font-size: .75rem; font-weight: 700; padding: 6px 10px; border-radius: 999px; cursor: pointer;
   }
   .chip .x { margin-left: 8px; padding: 0 2px; font-size: .75rem; opacity: .55; }
+  .fld { display: block; margin: 0 0 8px; }
+  .fld > span:first-child { display: block; font-size: .75rem; font-weight: 700; color: var(--ink-soft); margin: 0 0 3px 2px; }
+  .fld > input { width: 100%; font: inherit; font-size: 1rem; padding: 11px 12px; border: 2px solid var(--shelf); border-radius: 12px; background: var(--paper); color: var(--ink); }
+  .fld > input:focus { outline: none; border-color: var(--c); }
+  .fld .add-row { margin: 0; }
   .def-hint { margin: -2px 0 8px; font-size: .75rem; color: var(--ink-soft); }
   .deflist { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
   .deflist li { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; border-radius: 12px;
@@ -256,12 +261,18 @@
   .mcount { font-family: var(--font-body); font-size: .8rem; font-weight: 700; background: rgba(255,255,255,.55); padding: 3px 10px; border-radius: 999px; }
   .mplus { width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.12); display: grid; place-items: center; font-size: 1.15rem; line-height: 1; }
   .mrow {
-    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px;
-    border: 0; border-top: 1px solid color-mix(in srgb, var(--c) 22%, var(--paper));
-    background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 600;
-    text-align: left; padding: 10px 14px; cursor: pointer;
+    display: flex; align-items: center; width: 100%; min-height: 48px;
+    border-top: 1px solid color-mix(in srgb, var(--c) 22%, var(--paper));
+    background: var(--paper); color: var(--ink);
   }
-  .mrow:active { background: color-mix(in srgb, var(--c) 14%, var(--paper)); }
+  .mmain {
+    flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px;
+    border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 600;
+    text-align: left; padding: 10px 6px 10px 14px; cursor: pointer;
+  }
+  .mmain:active { background: color-mix(in srgb, var(--c) 14%, var(--paper)); }
+  .medit { flex: none; width: 48px; height: 48px; border: 0; background: none; color: var(--ink-soft); font-size: 1.1rem; cursor: pointer; }
+  .medit.has-note { color: var(--ink); }
   .mrow .name { overflow: hidden; text-overflow: ellipsis; }
   .mrow.done { opacity: .7; }
   .mrow.done .name { text-decoration: line-through; color: var(--ink-soft); }
@@ -297,7 +308,7 @@
 
   /* ---------- Portrait: the open list goes on top, the add options below ---------- */
   @media (orientation: portrait) {
-    .sheet { width: min(560px, 100%); height: 100%; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr); }
+    .sheet { width: min(560px, 100%); height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.3fr) minmax(0, 1fr); }
     .pane + .pane { border-left: 0; border-top: 1px solid var(--shelf); }
   }
 </style>
@@ -346,11 +357,16 @@
       <ul class="deflist" id="defList"></ul>
     </section>
     <section class="pane" id="detailPane" hidden>
-      <h3 class="pane-title"><span id="detailTitle"></span><button class="clear-btn" id="noteCancel">Cancel</button></h3>
-      <div class="add-row">
-        <input id="noteInput" type="text" placeholder="Add details…" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
-        <button id="noteDone">Done</button>
-      </div>
+      <h3 class="pane-title"><span>Edit item</span><button class="clear-btn" id="noteCancel">Cancel</button></h3>
+      <label class="fld"><span>Name</span>
+        <input id="nameInput" type="text" placeholder="Item name" enterkeyhint="next" autocomplete="off" autocapitalize="sentences">
+      </label>
+      <label class="fld"><span>Details</span>
+        <span class="add-row">
+          <input id="noteInput" type="text" placeholder="Brand, size, type…" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
+          <button id="noteDone">Done</button>
+        </span>
+      </label>
       <div class="chips" id="noteChips"></div>
     </section>
   </div>
@@ -624,16 +640,16 @@ let editingId = null;
 let editingDefaults = false;
 
 const variantsFor = it => VARIANTS[it.name.toLowerCase()] || [];
+let editFromMaster = false;   // true when the edit screen was opened from the portrait master list
 const noteTokens = () => $("noteInput").value.split(",").map(t => t.trim()).filter(Boolean);
 
 function renderNoteChips() {
   const it = items.find(i => i.id === editingId);
   if (!it) return;
-  $("detailTitle").textContent = it.name;
   const box = $("noteChips");
   box.innerHTML = "";
   const toks = noteTokens().map(t => t.toLowerCase());
-  variantsFor(it).forEach(v => {
+  variantsFor({ name: $("nameInput").value.trim() || it.name }).forEach(v => {
     const c = document.createElement("button");
     c.className = "chip" + (toks.includes(v.toLowerCase()) ? " on" : "");
     c.textContent = v;
@@ -659,6 +675,7 @@ function startEdit(id) {
   if (!it) return;
   editingId = id;
   editingDefaults = false;
+  $("nameInput").value = it.name;
   $("noteInput").value = it.note || "";
   renderModal();
   if (!variantsFor(it).length) $("noteInput").focus();
@@ -666,10 +683,24 @@ function startEdit(id) {
 function finishEdit(commit) {
   if (commit) {
     const it = items.find(i => i.id === editingId);
-    if (it) backend.patchItem(it.id, { note: tidy($("noteInput").value.replace(/\s*,\s*/g, ", ")) });
+    if (it) {
+      const name = tidy($("nameInput").value) || it.name;
+      if (!same(name, it.name) && items.some(i => i.id !== it.id && i.area === it.area && same(i.name, name))) {
+        notice(`${name} is already on this list`);
+        return;
+      }
+      backend.patchItem(it.id, { name, note: tidy($("noteInput").value.replace(/\s*,\s*/g, ", ")) });
+    }
   }
   editingId = null;
+  if (editFromMaster) { editFromMaster = false; closeModal(); }
   refresh();
+}
+/* Portrait master list: open that zone straight into the edit screen for one item */
+function editFromMasterList(areaId, id) {
+  openArea(areaId);
+  editFromMaster = true;
+  startEdit(id);
 }
 
 function openArea(id) {
@@ -687,6 +718,7 @@ function openArea(id) {
 }
 function closeModal() {
   $("backdrop").classList.remove("open");
+  editFromMaster = false;
   current = null;
   editingId = null;
   editingDefaults = false;
@@ -731,8 +763,8 @@ function renderModal() {
     const ed = document.createElement("button");
     ed.className = "edit-btn" + (it.note ? " has-note" : (variantsFor(it).length ? " hint" : ""));
     ed.textContent = "✎";
-    ed.title = "Add details";
-    ed.setAttribute("aria-label", "Add details to " + it.name);
+    ed.title = "Edit name or details";
+    ed.setAttribute("aria-label", "Edit " + it.name);
     ed.addEventListener("click", () => startEdit(it.id));
     li.append(ed);
     if (!isDefault(current, it.name)) {
@@ -800,14 +832,22 @@ function renderMaster() {
     head.addEventListener("click", () => openArea(id));
     sec.appendChild(head);
     mine.forEach(it => {
-      const row = document.createElement("button");
+      const row = document.createElement("div");
       row.className = "mrow" + (it.checked ? " done" : "");
-      row.innerHTML = '<span class="box">' + (it.checked ? "✓" : "") + '</span><span class="txt"><span class="name"></span><span class="note"></span></span>';
-      row.querySelector(".name").textContent = it.name;
-      const noteEl = row.querySelector(".note");
+      const main = document.createElement("button");
+      main.className = "mmain";
+      main.innerHTML = '<span class="box">' + (it.checked ? "✓" : "") + '</span><span class="txt"><span class="name"></span><span class="note"></span></span>';
+      main.querySelector(".name").textContent = it.name;
+      const noteEl = main.querySelector(".note");
       noteEl.textContent = it.note || "";
       if (!it.note) noteEl.remove();
-      row.addEventListener("click", () => toggleItem(it.id));
+      main.addEventListener("click", () => toggleItem(it.id));
+      const ed = document.createElement("button");
+      ed.className = "medit" + (it.note ? " has-note" : "");
+      ed.textContent = "✎";
+      ed.setAttribute("aria-label", "Edit " + it.name);
+      ed.addEventListener("click", () => editFromMasterList(id, it.id));
+      row.append(main, ed);
       sec.appendChild(row);
     });
     box.appendChild(sec);
@@ -841,6 +881,8 @@ function submitFreeform() {
 $("addBtn").addEventListener("click", submitFreeform);
 $("newItem").addEventListener("keydown", e => { if (e.key === "Enter") submitFreeform(); });
 $("noteDone").addEventListener("click", () => finishEdit(true));
+$("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("noteInput").focus(); } });
+$("nameInput").addEventListener("input", renderNoteChips);
 $("noteCancel").addEventListener("click", () => finishEdit(false));
 $("noteInput").addEventListener("keydown", e => { if (e.key === "Enter") finishEdit(true); });
 $("noteInput").addEventListener("input", renderNoteChips);
@@ -862,7 +904,7 @@ function makeDefRow(name) {
   const grip = document.createElement("button");
   grip.className = "grip"; grip.textContent = "≡";
   grip.setAttribute("aria-label", "Drag to reorder " + name);
-  grip.addEventListener("pointerdown", e => startDrag(e, li, grip));
+  grip.addEventListener("pointerdown", e => startDrag(e, li));
   const inp = document.createElement("input");
   inp.className = "defname"; inp.value = name;
   inp.setAttribute("enterkeyhint", "done"); inp.setAttribute("autocomplete", "off");
@@ -912,14 +954,16 @@ function addDef() {
   inp.focus();
 }
 
-/* Drag to reorder: hold the ≡ handle and move up or down. The list scrolls when you reach its edge. */
-function startDrag(e, li, grip) {
+/* Drag to reorder: hold the ≡ handle and move up or down. The list scrolls when you reach its edge.
+   The pointer is captured on the list itself, not on the handle: moving a row in the page drops the
+   capture from the handle, which used to swallow the "finger lifted" event and skip the save. */
+function startDrag(e, li) {
   e.preventDefault();
   const list = $("defList");
   const before = defNames().join("\u0001");
   drag = { lastY: e.clientY, raf: 0 };
   li.classList.add("dragging");
-  grip.setPointerCapture(e.pointerId);
+  try { list.setPointerCapture(e.pointerId); } catch (err) {}
   const place = y => {
     const others = defRows().filter(r => r !== li);
     const next = others.find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
@@ -936,17 +980,21 @@ function startDrag(e, li, grip) {
   };
   const move = ev => { if (drag) drag.lastY = ev.clientY; };
   const end = () => {
-    grip.removeEventListener("pointermove", move);
-    grip.removeEventListener("pointerup", end);
-    grip.removeEventListener("pointercancel", end);
-    if (drag) cancelAnimationFrame(drag.raf);
+    if (!drag) return;
+    list.removeEventListener("pointermove", move);
+    list.removeEventListener("pointerup", end);
+    list.removeEventListener("pointercancel", end);
+    list.removeEventListener("lostpointercapture", end);
+    cancelAnimationFrame(drag.raf);
     drag = null;
     li.classList.remove("dragging");
+    try { list.releasePointerCapture(e.pointerId); } catch (err) {}
     if (defNames().join("\u0001") !== before) writePresets(current.id, defNames());
   };
-  grip.addEventListener("pointermove", move);
-  grip.addEventListener("pointerup", end);
-  grip.addEventListener("pointercancel", end);
+  list.addEventListener("pointermove", move);
+  list.addEventListener("pointerup", end);
+  list.addEventListener("pointercancel", end);
+  list.addEventListener("lostpointercapture", end);
   tick();
 }
 
