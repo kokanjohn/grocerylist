@@ -181,6 +181,14 @@
   .fld > input { width: 100%; font: inherit; font-size: 1rem; padding: 11px 12px; border: 2px solid var(--shelf); border-radius: 12px; background: var(--paper); color: var(--ink); }
   .fld > input:focus { outline: none; border-color: var(--c); }
   .fld .add-row { margin: 0; }
+  .list .row-grip, .mgrip {
+    flex: none; width: 34px; border: 0; background: none; color: var(--ink-soft); font-size: 1.3rem; line-height: 1;
+    cursor: grab; touch-action: none; display: grid; place-items: center;
+  }
+  .list .row-grip { height: 44px; }
+  .mgrip { height: 48px; width: 36px; }
+  .list li.dragging { background: color-mix(in srgb, var(--c) 35%, var(--paper)); box-shadow: 0 6px 16px rgba(0,0,0,.35); position: relative; z-index: 2; }
+  .mrow.dragging { background: color-mix(in srgb, var(--c) 28%, var(--paper)); box-shadow: 0 4px 14px rgba(0,0,0,.4); position: relative; z-index: 2; }
   .def-hint { margin: -2px 0 8px; font-size: .75rem; color: var(--ink-soft); }
   .deflist { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
   .deflist li { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; border-radius: 12px;
@@ -268,7 +276,7 @@
   .mmain {
     flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px;
     border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 600;
-    text-align: left; padding: 10px 6px 10px 14px; cursor: pointer;
+    text-align: left; padding: 10px 6px 10px 0; cursor: pointer;
   }
   .mmain:active { background: color-mix(in srgb, var(--c) 14%, var(--paper)); }
   .medit { flex: none; width: 48px; height: 48px; border: 0; background: none; color: var(--ink-soft); font-size: 1.1rem; cursor: pointer; }
@@ -473,6 +481,10 @@ let items = [];
 let custom = {};   // older "saved quick-adds" (read only; folded into the defaults below)
 let presets = {};  // your edited defaults, per area: { areaId: ["Name", ...] }
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+/* Display order inside a zone: unchecked first, then by the saved "order" (set when you drag), else by when it was added.
+   Items added after a reorder have no "order" yet, and the time they were added is larger than any order number, so they land at the end. */
+const orderKey = it => (typeof it.order === "number" ? it.order : it.ts);
+const byOrder = (a, b) => a.checked - b.checked || orderKey(a) - orderKey(b);
 /* The defaults for an area: your edited list if there is one, otherwise the starting list in AREAS (+ any older saved quick-adds). */
 function defaultsFor(area) {
   if (Array.isArray(presets[area.id])) return presets[area.id];
@@ -512,6 +524,7 @@ function localBackend() {
     start(i, c, p, status) { onItems = i; onCustom = c; onPresets = p; emit(); status("local"); },
     putItem(x) { const n = it.findIndex(y => y.id === x.id); if (n >= 0) it[n] = { ...x }; else it.push({ ...x }); emit(); },
     patchItem(id, p) { const x = it.find(y => y.id === id); if (x) { Object.assign(x, p); emit(); } },
+    patchItems(list) { list.forEach(u => { const x = it.find(y => y.id === u.id); if (x) Object.assign(x, u.patch); }); emit(); },
     delItems(list) { const ids = new Set(list.map(x => x.id)); it = it.filter(x => !ids.has(x.id)); emit(); },
     setPresets(a, arr) { pr[a] = arr.slice(); emit(); },
   };
@@ -546,6 +559,11 @@ async function cloudBackend() {
     },
     putItem(x) { const { id, ...rest } = x; fs.setDoc(fs.doc(itemsCol, id), rest).catch(warn); },
     patchItem(id, p) { fs.updateDoc(fs.doc(itemsCol, id), p).catch(warn); },
+    patchItems(list) {
+      const batch = fs.writeBatch(db);
+      list.forEach(u => batch.update(fs.doc(itemsCol, u.id), u.patch));
+      batch.commit().catch(warn);
+    },
     delItems(list) {
       const batch = fs.writeBatch(db);
       list.forEach(x => batch.delete(fs.doc(itemsCol, x.id)));
@@ -734,7 +752,7 @@ function renderModal() {
   if (editingId) renderNoteChips();
   if (editingDefaults && !editingId) renderDefaults();
   const mine = items.filter(i => i.area === current.id)
-    .sort((a, b) => a.checked - b.checked || a.ts - b.ts);
+    .sort(byOrder);
 
   const list = $("list");
   list.innerHTML = "";
@@ -746,6 +764,7 @@ function renderModal() {
   }
   mine.forEach(it => {
     const li = document.createElement("li");
+    li.dataset.id = it.id;
     li.className = (it.checked ? "done" : "") + (it.id === editingId ? " editing" : "");
     const main = document.createElement("button");
     main.className = "item";
@@ -759,7 +778,16 @@ function renderModal() {
     rm.className = "remove"; rm.textContent = "✕";
     rm.setAttribute("aria-label", "Remove " + it.name);
     rm.addEventListener("click", () => removeItem(it.id));
-    li.append(main);
+    const grip = document.createElement("button");
+    grip.className = "grip row-grip"; grip.textContent = "≡";
+    grip.setAttribute("aria-label", "Drag to reorder " + it.name);
+    grip.addEventListener("pointerdown", e => startRowDrag(e, li, {
+      host: list, parent: list,
+      all: () => [...list.children].filter(r => r.dataset.id),
+      peers: r => [...list.children].filter(x => x.dataset.id && x.classList.contains("done") === r.classList.contains("done")),
+      onDrop: saveItemOrder,
+    }));
+    li.append(grip, main);
     const ed = document.createElement("button");
     ed.className = "edit-btn" + (it.note ? " has-note" : (variantsFor(it).length ? " hint" : ""));
     ed.textContent = "✎";
@@ -816,7 +844,7 @@ function renderMaster() {
   MASTER_ORDER.forEach(id => {
     const area = AREAS.find(a => a.id === id);
     if (!area) return;
-    const mine = items.filter(i => i.area === id).sort((a, b) => a.checked - b.checked || a.ts - b.ts);
+    const mine = items.filter(i => i.area === id).sort(byOrder);
     if (!mine.length) return;
     any = true;
     const left = mine.filter(i => !i.checked).length;
@@ -834,6 +862,7 @@ function renderMaster() {
     mine.forEach(it => {
       const row = document.createElement("div");
       row.className = "mrow" + (it.checked ? " done" : "");
+      row.dataset.id = it.id;
       const main = document.createElement("button");
       main.className = "mmain";
       main.innerHTML = '<span class="box">' + (it.checked ? "✓" : "") + '</span><span class="txt"><span class="name"></span><span class="note"></span></span>';
@@ -847,7 +876,16 @@ function renderMaster() {
       ed.textContent = "✎";
       ed.setAttribute("aria-label", "Edit " + it.name);
       ed.addEventListener("click", () => editFromMasterList(id, it.id));
-      row.append(main, ed);
+      const grip = document.createElement("button");
+      grip.className = "mgrip"; grip.textContent = "≡";
+      grip.setAttribute("aria-label", "Drag to reorder " + it.name);
+      grip.addEventListener("pointerdown", e => startRowDrag(e, row, {
+        host: document.getElementById("master"), parent: sec,
+        all: () => [...sec.querySelectorAll(":scope > .mrow")],
+        peers: r => [...sec.querySelectorAll(":scope > .mrow")].filter(x => x.classList.contains("done") === r.classList.contains("done")),
+        onDrop: saveItemOrder,
+      }));
+      row.append(grip, main, ed);
       sec.appendChild(row);
     });
     box.appendChild(sec);
@@ -864,7 +902,12 @@ function renderMaster() {
   }
 }
 
-function refresh() { renderMap(); renderMaster(); renderModal(); }
+let drag = null;   // set while a row is being dragged
+/* While a row is being dragged, incoming changes wait so the list doesn't rebuild under your finger. */
+function refresh() {
+  if (drag) { drag.pending = true; return; }
+  renderMap(); renderMaster(); renderModal();
+}
 
 let scrollToEnd = false;
 
@@ -894,7 +937,6 @@ $("backdrop").addEventListener("click", e => { if (e.target === $("backdrop")) c
 document.addEventListener("keydown", e => { if (e.key === "Escape" && current) closeModal(); });
 
 /* ---------- Edit defaults: reorder, rename, delete, add ---------- */
-let drag = null;
 const defRows = () => [...$("defList").children];
 const defNames = () => defRows().map(r => r.dataset.name);
 
@@ -904,7 +946,10 @@ function makeDefRow(name) {
   const grip = document.createElement("button");
   grip.className = "grip"; grip.textContent = "≡";
   grip.setAttribute("aria-label", "Drag to reorder " + name);
-  grip.addEventListener("pointerdown", e => startDrag(e, li));
+  grip.addEventListener("pointerdown", e => startRowDrag(e, li, {
+    host: $("defList"), parent: $("defList"), all: defRows, peers: defRows,
+    onDrop: () => { writePresets(current.id, defNames()); return true; },
+  }));
   const inp = document.createElement("input");
   inp.className = "defname"; inp.value = name;
   inp.setAttribute("enterkeyhint", "done"); inp.setAttribute("autocomplete", "off");
@@ -954,48 +999,67 @@ function addDef() {
   inp.focus();
 }
 
-/* Drag to reorder: hold the ≡ handle and move up or down. The list scrolls when you reach its edge.
-   The pointer is captured on the list itself, not on the handle: moving a row in the page drops the
-   capture from the handle, which used to swallow the "finger lifted" event and skip the save. */
-function startDrag(e, li) {
+/* Drag to reorder. Hold the ≡ handle and move up or down; the list scrolls when you reach its edge.
+   Used by the defaults editor, each zone's list and the portrait master list.
+   The pointer is captured on the scrolling list (host), never on the handle: moving a row in the page
+   drops the capture from the handle, which used to swallow the "finger lifted" event and skip the save.
+     host   the element that scrolls and holds the pointer   parent  the element the rows sit in
+     all()  every row in the group, top to bottom            peers(row)  the rows this row may be placed among
+     onDrop(rows)  called with the final order; return true if it saved something */
+function startRowDrag(e, row, o) {
   e.preventDefault();
-  const list = $("defList");
-  const before = defNames().join("\u0001");
-  drag = { lastY: e.clientY, raf: 0 };
-  li.classList.add("dragging");
-  try { list.setPointerCapture(e.pointerId); } catch (err) {}
+  const host = o.host;
+  const before = o.all();
+  drag = { lastY: e.clientY, raf: 0, pending: false };
+  row.classList.add("dragging");
+  try { host.setPointerCapture(e.pointerId); } catch (err) {}
   const place = y => {
-    const others = defRows().filter(r => r !== li);
+    const others = o.peers(row).filter(r => r !== row);
+    if (!others.length) return;
     const next = others.find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
-    if (next) { if (li.nextSibling !== next) list.insertBefore(li, next); }
-    else if (list.lastElementChild !== li) list.appendChild(li);
+    if (next) { if (row.nextSibling !== next) o.parent.insertBefore(row, next); }
+    else { const last = others[others.length - 1]; if (last.nextSibling !== row) o.parent.insertBefore(row, last.nextSibling); }
   };
   const tick = () => {
     if (!drag) return;
-    const r = list.getBoundingClientRect();
-    if (drag.lastY < r.top + 40) list.scrollTop -= 8;
-    else if (drag.lastY > r.bottom - 40) list.scrollTop += 8;
+    const r = host.getBoundingClientRect();
+    if (drag.lastY < r.top + 40) host.scrollTop -= 8;
+    else if (drag.lastY > r.bottom - 40) host.scrollTop += 8;
     place(drag.lastY);
     drag.raf = requestAnimationFrame(tick);
   };
   const move = ev => { if (drag) drag.lastY = ev.clientY; };
   const end = () => {
     if (!drag) return;
-    list.removeEventListener("pointermove", move);
-    list.removeEventListener("pointerup", end);
-    list.removeEventListener("pointercancel", end);
-    list.removeEventListener("lostpointercapture", end);
+    host.removeEventListener("pointermove", move);
+    host.removeEventListener("pointerup", end);
+    host.removeEventListener("pointercancel", end);
+    host.removeEventListener("lostpointercapture", end);
     cancelAnimationFrame(drag.raf);
+    const waiting = drag.pending;
     drag = null;
-    li.classList.remove("dragging");
-    try { list.releasePointerCapture(e.pointerId); } catch (err) {}
-    if (defNames().join("\u0001") !== before) writePresets(current.id, defNames());
+    row.classList.remove("dragging");
+    try { host.releasePointerCapture(e.pointerId); } catch (err) {}
+    const after = o.all();
+    const wrote = after.some((r, i) => r !== before[i]) ? o.onDrop(after) : false;
+    if (waiting && !wrote) refresh();   // a change arrived mid-drag and nothing new will follow it
   };
-  list.addEventListener("pointermove", move);
-  list.addEventListener("pointerup", end);
-  list.addEventListener("pointercancel", end);
-  list.addEventListener("lostpointercapture", end);
+  host.addEventListener("pointermove", move);
+  host.addEventListener("pointerup", end);
+  host.addEventListener("pointercancel", end);
+  host.addEventListener("lostpointercapture", end);
   tick();
+}
+/* Save a zone's new item order: number the rows top to bottom, and write only the ones that changed. */
+function saveItemOrder(rows) {
+  const updates = [];
+  rows.forEach((r, i) => {
+    const it = items.find(x => x.id === r.dataset.id);
+    if (it && it.order !== i) updates.push({ id: it.id, patch: { order: i } });
+  });
+  if (!updates.length) return false;
+  backend.patchItems(updates);
+  return true;
 }
 
 $("editDefBtn").addEventListener("click", () => { editingDefaults = true; editingId = null; renderModal(); renderDefaults(true); });
