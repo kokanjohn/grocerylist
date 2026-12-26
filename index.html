@@ -288,6 +288,33 @@
   .mrow.done .box { background: var(--c); border-color: color-mix(in srgb, var(--c) 55%, #4a4a58); }
   .master-empty { color: var(--ink-soft); text-align: center; padding: 28px 20px; font-size: .95rem; line-height: 1.4; }
 
+  /* ---------- Weekly Meal Planning: button on the main screen (portrait only) and the full screen it opens ---------- */
+  .meal-btn { display: none; }
+  .meals { position: fixed; inset: 0; z-index: 8; background: #000; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .meals[hidden] { display: none; }
+  .meals-head { display: flex; align-items: center; justify-content: space-between; flex: none;
+    padding: 6px 10px 6px 16px; background: var(--header); color: #fff; }
+  .meals-head h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; letter-spacing: .01em; }
+  .meals-head .close { background: rgba(255,255,255,.2); }
+  .meals-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 10px 4px; }
+  .mbar { display: flex; flex: none; gap: 10px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid var(--floor-line); }
+  .bar-done { background: #9ddbc8; color: #2b3340; }
+  .dhead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; background: var(--c); color: #2b3340;
+    font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+  .dmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: inherit;
+    font: inherit; text-align: left; padding: 9px 4px 9px 12px; cursor: pointer; }
+  .mtitles { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+  .mtitles .mtitle { flex: none; }
+  .msub { font-family: var(--font-body); font-size: .7rem; font-weight: 700; opacity: .7; }
+  .dedit { flex: none; width: 38px; height: 40px; border: 0; background: none; color: inherit; font-size: 1rem; opacity: .75; cursor: pointer; }
+  .dedit[hidden] { display: none; }
+  .dplus { width: 36px; height: 36px; margin: 0 8px 0 2px; border: 0; color: inherit; font: inherit; font-size: 1.3rem; cursor: pointer; flex: none; }
+  .dname { flex: 1; min-width: 0; margin: 6px 8px; font: inherit; font-size: 1rem; font-weight: 700; padding: 8px 10px;
+    border: 2px solid rgba(0,0,0,.25); border-radius: 10px; background: rgba(255,255,255,.75); color: #2b3340; }
+  .dname:focus { outline: none; border-color: #2b3340; }
+  .dempty { color: var(--ink-soft); font-size: .9rem; padding: 12px 14px; border-top: 1px solid color-mix(in srgb, var(--c) 22%, var(--paper)); }
+
   /* ---------- Bottom buttons (portrait only) ---------- */
   .bar { display: none; }
   .bar-btn {
@@ -302,7 +329,13 @@
 
   /* ---------- Portrait: mini map on top, master list below ---------- */
   @media (orientation: portrait) {
-    .map { flex: none; height: min(40%, calc((100vw - 20px) * .78)); margin: 8px 10px 6px; gap: 5px; }
+    .meal-btn { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-height: 48px; margin: 8px 10px 0;
+      border: 2px solid rgba(255,255,255,.6); border-radius: 14px; background: transparent; color: #fff;
+      font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+    .meal-btn:active { background: rgba(255,255,255,.12); }
+    .meal-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .meal-ico { font-size: 1.3rem; line-height: 1; }
+    .map { flex: none; height: min(37%, calc((100vw - 20px) * .78)); margin: 8px 10px 6px; gap: 5px; }
     .tile { padding: 3px; border-radius: 10px; gap: 1px; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
     .tile .icon { font-size: clamp(1rem, 5.4vw, 1.7rem); }
     .tile .label, .tile.aisle .label { font-size: clamp(.6rem, 2.7vw, .85rem); }
@@ -328,6 +361,7 @@
     <h1>Grocery List</h1>
     <div class="hright"><span class="sync" id="sync"></span><span class="total" id="total"></span></div>
   </header>
+  <button class="meal-btn" id="mealBtn"><span class="meal-ico">🍽️</span><span>Weekly Meal Planning</span></button>
   <main class="map" id="map"></main>
   <section class="master" id="master" aria-label="Everything on the list">
     <div class="master-inner" id="masterInner"></div>
@@ -336,6 +370,18 @@
     <button class="bar-btn" id="clearAllBtn" disabled>Clear checked</button>
     <button class="bar-btn bar-exit" id="exitBtn">Close app</button>
   </footer>
+</div>
+
+<div class="meals" id="meals" hidden role="dialog" aria-label="Weekly Meal Planning">
+  <div class="meals-head">
+    <h2>Weekly Meal Planning</h2>
+    <button class="close" id="mealsClose" aria-label="Close">✕</button>
+  </div>
+  <div class="meals-body" id="mealsBody"></div>
+  <div class="mbar">
+    <button class="bar-btn" id="mealsClear" disabled>Clear checked</button>
+    <button class="bar-btn bar-done" id="mealsDone">Done</button>
+  </div>
 </div>
 
 <div class="backdrop" id="backdrop">
@@ -443,6 +489,38 @@ const AREAS = [
     presets: ["Bananas","Apples","Oranges","Avocados","Grapes","Strawberries","Blueberries","Tomatoes","Onions","Potatoes","Carrots","Lettuce","Spinach","Cucumbers","Broccoli"] },
 ];
 
+/* =====================================================================
+   WEEKLY MEAL PLAN — each day works like a store area: its own list, quick-add defaults, check-off.
+   "label" is the starting nickname; nicknames and defaults can be edited in the app.
+   Meals are stored with the other items, tagged with an area that starts with "meal-".
+   ===================================================================== */
+const MEAL_DAYS = [
+  { id: "meal-sat", day: "Saturday",  label: "Special Saturday",      icon: "🍕", color: "#f7b7a3",
+    presets: ["Pizza","Burgers","Hot dogs","Wings","Nachos","Steak"] },
+  { id: "meal-sun", day: "Sunday",    label: "Soup & Salad Sunday",   icon: "🥗", color: "#c8e6a0",
+    presets: ["Chicken noodle soup","Tomato soup","Chili","Broccoli cheddar soup","Caesar salad","Cobb salad","Garden salad"] },
+  { id: "meal-mon", day: "Monday",    label: "Meatless Monday",       icon: "🥦", color: "#9ddbc8",
+    presets: ["Spaghetti","Grilled cheese","Veggie stir fry","Bean burritos","Quesadillas","Mac and cheese","Veggie pizza"] },
+  { id: "meal-tue", day: "Tuesday",   label: "Taco Tuesday",          icon: "🌮", color: "#fbe08a",
+    presets: ["Beef tacos","Chicken tacos","Fish tacos","Taco salad","Burrito bowls","Nachos","Quesadillas"] },
+  { id: "meal-wed", day: "Wednesday", label: "Chicken Wednesday",     icon: "🍗", color: "#f5a9b8",
+    presets: ["Baked chicken","Chicken parmesan","Chicken alfredo","Chicken stir fry","Grilled chicken","Chicken and rice","Chicken nuggets"] },
+  { id: "meal-thu", day: "Thursday",  label: "YOYO Thursday",         icon: "🤷", color: "#b4b9f5",
+    presets: ["Leftovers","Sandwiches","Frozen pizza","Frozen dinners","Breakfast for dinner","Snack plate","Cereal"] },
+  { id: "meal-fri", day: "Friday",    label: "Restaurant Friday",     icon: "🥡", color: "#e3b8f0",
+    presets: ["Chinese","Mexican","Italian","Pizza","Burgers","Sushi","Barbecue"] },
+].map(d => ({ ...d, meal: true }));
+const areaById = id => AREAS.concat(MEAL_DAYS).find(a => a.id === id);
+const isMeal = it => typeof it.area === "string" && it.area.startsWith("meal-");
+let mealNames = {};   // your edited day nicknames: { "meal-sat": "Pizza night" }
+const dayTitle = d => (mealNames[d.id] || d.label).trim();
+/* Title shown on a list: for meals, the nickname, plus the weekday if the nickname no longer says it */
+function areaTitle(a) {
+  if (!a.meal) return a.title || a.label;
+  const t = dayTitle(a);
+  return t.toLowerCase().includes(a.day.toLowerCase()) ? t : `${t} (${a.day})`;
+}
+
 /* Suggested details for specific items (shown when you tap the pencil on a list row).
    Key is the item name in lowercase. Anything not listed here still lets you type a note. */
 const VARIANTS = {
@@ -511,23 +589,25 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 
 /* Local-only: saves in this browser (used until Firebase is configured, or if it can't load) */
 function localBackend() {
-  const K = "grocery-map-v1", CK = "grocery-map-custom-v1", PK = "grocery-map-presets-v1";
+  const K = "grocery-map-v1", CK = "grocery-map-custom-v1", PK = "grocery-map-presets-v1", MK = "grocery-map-mealnames-v1";
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-  let it = rd(K, []), cu = rd(CK, {}), pr = rd(PK, {});
-  let onItems = () => {}, onCustom = () => {}, onPresets = () => {};
+  let it = rd(K, []), cu = rd(CK, {}), pr = rd(PK, {}), mn = rd(MK, {});
+  let onItems = () => {}, onCustom = () => {}, onPresets = () => {}, onNames = () => {};
   const emit = () => {
-    try { localStorage.setItem(K, JSON.stringify(it)); localStorage.setItem(PK, JSON.stringify(pr)); } catch (e) {}
+    try { localStorage.setItem(K, JSON.stringify(it)); localStorage.setItem(PK, JSON.stringify(pr)); localStorage.setItem(MK, JSON.stringify(mn)); } catch (e) {}
     onItems(it.map(x => ({ ...x })));
     onCustom(JSON.parse(JSON.stringify(cu)));
     onPresets(JSON.parse(JSON.stringify(pr)));
+    onNames(JSON.parse(JSON.stringify(mn)));
   };
   return {
-    start(i, c, p, status) { onItems = i; onCustom = c; onPresets = p; emit(); status("local"); },
+    start(i, c, p, n, status) { onItems = i; onCustom = c; onPresets = p; onNames = n; emit(); status("local"); },
     putItem(x) { const n = it.findIndex(y => y.id === x.id); if (n >= 0) it[n] = { ...x }; else it.push({ ...x }); emit(); },
     patchItem(id, p) { const x = it.find(y => y.id === id); if (x) { Object.assign(x, p); emit(); } },
     patchItems(list) { list.forEach(u => { const x = it.find(y => y.id === u.id); if (x) Object.assign(x, u.patch); }); emit(); },
     delItems(list) { const ids = new Set(list.map(x => x.id)); it = it.filter(x => !ids.has(x.id)); emit(); },
     setPresets(a, arr) { pr[a] = arr.slice(); emit(); },
+    setMealName(day, name) { if (name) mn[day] = name; else delete mn[day]; emit(); },
   };
 }
 
@@ -543,9 +623,10 @@ async function cloudBackend() {
   const itemsCol = fs.collection(db, "lists", LIST_ID, "items");
   const customRef = fs.doc(db, "lists", LIST_ID, "meta", "custom");
   const presetsRef = fs.doc(db, "lists", LIST_ID, "meta", "presets");
+  const namesRef = fs.doc(db, "lists", LIST_ID, "meta", "mealnames");
   const warn = e => console.warn("Sync problem:", e);
   return {
-    start(onItems, onCustom, onPresets, status) {
+    start(onItems, onCustom, onPresets, onNames, status) {
       const report = snap => {
         if (snap.metadata.hasPendingWrites) status(navigator.onLine ? "saving" : "offline");
         else if (snap.metadata.fromCache) status(navigator.onLine ? "connecting" : "offline");
@@ -557,6 +638,7 @@ async function cloudBackend() {
       }, e => { warn(e); status("error"); });
       fs.onSnapshot(customRef, snap => onCustom(snap.exists() ? snap.data() : {}), warn);
       fs.onSnapshot(presetsRef, snap => onPresets(snap.exists() ? snap.data() : {}), warn);
+      fs.onSnapshot(namesRef, snap => onNames(snap.exists() ? snap.data() : {}), warn);
     },
     putItem(x) { const { id, ...rest } = x; fs.setDoc(fs.doc(itemsCol, id), rest).catch(warn); },
     patchItem(id, p) { fs.updateDoc(fs.doc(itemsCol, id), p).catch(warn); },
@@ -571,6 +653,7 @@ async function cloudBackend() {
       batch.commit().catch(warn);
     },
     setPresets(a, arr) { fs.setDoc(presetsRef, { [a]: arr }, { merge: true }).catch(warn); },
+    setMealName(day, name) { fs.setDoc(namesRef, { [day]: name }, { merge: true }).catch(warn); },
   };
 }
 
@@ -611,7 +694,7 @@ function removeItem(id) {
 function writePresets(areaId, arr) { backend.setPresets(areaId, arr); }
 function saveDefault(areaId, id) {
   const it = items.find(i => i.id === id);
-  const area = AREAS.find(a => a.id === areaId);
+  const area = areaById(areaId);
   if (!it || isDefault(area, it.name)) return;
   const name = it.name, prev = defaultsFor(area).slice();
   remember(`Saved ${name} to defaults`, () => writePresets(areaId, prev));
@@ -695,6 +778,7 @@ function startEdit(id) {
   editingId = id;
   editingDefaults = false;
   $("nameInput").value = it.name;
+  $("noteInput").placeholder = current && current.meal ? "Sides, notes, who's cooking…" : "Brand, size, type…";
   $("noteInput").value = it.note || "";
   renderModal();
   if (!variantsFor(it).length) $("noteInput").focus();
@@ -723,15 +807,15 @@ function editFromMasterList(areaId, id) {
 }
 
 function openArea(id) {
-  current = AREAS.find(a => a.id === id);
+  current = areaById(id);
   editingId = null;
   editingDefaults = false;
-  const label = current.title || current.label;
-  $("sheetTitle").textContent = label;
+  $("sheetTitle").textContent = areaTitle(current);
   $("sheet").style.setProperty("--c", current.color);
   $("sheetHead").classList.toggle("dark-text", !!current.dark);
   $("addBtn").classList.toggle("dark-text", !!current.dark);
   $("newItem").value = "";
+  $("newItem").placeholder = current.meal ? "Add a meal…" : "Type anything…";
   $("backdrop").classList.add("open");
   renderModal();
 }
@@ -746,6 +830,7 @@ function closeModal() {
 
 function renderModal() {
   if (!current) return;
+  $("sheetTitle").textContent = areaTitle(current);   // follows a renamed day
   if (editingId && !items.some(i => i.id === editingId)) editingId = null;
   $("addPane").hidden = !!editingId || editingDefaults;
   $("detailPane").hidden = !editingId;
@@ -824,7 +909,7 @@ function renderModal() {
 
 /* Clear every checked item in every zone (the per-zone button inside each list only clears that zone) */
 function clearAllChecked() {
-  const list = items.filter(i => i.checked);
+  const list = items.filter(i => i.checked && !isMeal(i));
   if (!list.length) return;
   remember(`Cleared ${list.length} item${list.length > 1 ? "s" : ""}`, () => list.forEach(x => backend.putItem(x)));
   backend.delItems(list);
@@ -834,6 +919,37 @@ function clearAllChecked() {
 function closeApp() {
   try { window.close(); } catch (e) {}
   setTimeout(() => { if (!document.hidden) notice("Can't close from here. Swipe up to close the app."); }, 500);
+}
+
+/* One item row used by the portrait master list and the weekly meal screen: handle, check-off, pencil. */
+function buildRow(it, areaId, sec, host) {
+  const row = document.createElement("div");
+  row.className = "mrow" + (it.checked ? " done" : "");
+  row.dataset.id = it.id;
+  const main = document.createElement("button");
+  main.className = "mmain";
+  main.innerHTML = '<span class="box">' + (it.checked ? "✓" : "") + '</span><span class="txt"><span class="name"></span><span class="note"></span></span>';
+  main.querySelector(".name").textContent = it.name;
+  const noteEl = main.querySelector(".note");
+  noteEl.textContent = it.note || "";
+  if (!it.note) noteEl.remove();
+  main.addEventListener("click", () => toggleItem(it.id));
+  const ed = document.createElement("button");
+  ed.className = "medit" + (it.note ? " has-note" : "");
+  ed.textContent = "✎";
+  ed.setAttribute("aria-label", "Edit " + it.name);
+  ed.addEventListener("click", () => editFromMasterList(areaId, it.id));
+  const grip = document.createElement("button");
+  grip.className = "mgrip"; grip.textContent = "≡";
+  grip.setAttribute("aria-label", "Drag to reorder " + it.name);
+  grip.addEventListener("pointerdown", e => startRowDrag(e, row, {
+    host, parent: sec,
+    all: () => [...sec.querySelectorAll(":scope > .mrow")],
+    peers: r => [...sec.querySelectorAll(":scope > .mrow")].filter(x => x.classList.contains("done") === r.classList.contains("done")),
+    onDrop: saveItemOrder,
+  }));
+  row.append(grip, main, ed);
+  return row;
 }
 
 /* ---------- Master list (portrait view): everything on the list, grouped by zone in walking order ---------- */
@@ -860,38 +976,10 @@ function renderMaster() {
     head.querySelector(".mcount").textContent = left ? left + " left" : "Done ✓";
     head.addEventListener("click", () => openArea(id));
     sec.appendChild(head);
-    mine.forEach(it => {
-      const row = document.createElement("div");
-      row.className = "mrow" + (it.checked ? " done" : "");
-      row.dataset.id = it.id;
-      const main = document.createElement("button");
-      main.className = "mmain";
-      main.innerHTML = '<span class="box">' + (it.checked ? "✓" : "") + '</span><span class="txt"><span class="name"></span><span class="note"></span></span>';
-      main.querySelector(".name").textContent = it.name;
-      const noteEl = main.querySelector(".note");
-      noteEl.textContent = it.note || "";
-      if (!it.note) noteEl.remove();
-      main.addEventListener("click", () => toggleItem(it.id));
-      const ed = document.createElement("button");
-      ed.className = "medit" + (it.note ? " has-note" : "");
-      ed.textContent = "✎";
-      ed.setAttribute("aria-label", "Edit " + it.name);
-      ed.addEventListener("click", () => editFromMasterList(id, it.id));
-      const grip = document.createElement("button");
-      grip.className = "mgrip"; grip.textContent = "≡";
-      grip.setAttribute("aria-label", "Drag to reorder " + it.name);
-      grip.addEventListener("pointerdown", e => startRowDrag(e, row, {
-        host: document.getElementById("master"), parent: sec,
-        all: () => [...sec.querySelectorAll(":scope > .mrow")],
-        peers: r => [...sec.querySelectorAll(":scope > .mrow")].filter(x => x.classList.contains("done") === r.classList.contains("done")),
-        onDrop: saveItemOrder,
-      }));
-      row.append(grip, main, ed);
-      sec.appendChild(row);
-    });
+    mine.forEach(it => sec.appendChild(buildRow(it, id, sec, document.getElementById("master"))));
     box.appendChild(sec);
   });
-  const nChecked = items.filter(i => i.checked).length;
+  const nChecked = items.filter(i => i.checked && !isMeal(i)).length;
   const cb = document.getElementById("clearAllBtn");
   cb.disabled = !nChecked;
   cb.textContent = nChecked ? `Clear checked (${nChecked})` : "Clear checked";
@@ -904,10 +992,100 @@ function renderMaster() {
 }
 
 let drag = null;   // set while a row is being dragged
+/* ---------- Weekly meal planning screen ---------- */
+function openMeals() { $("meals").hidden = false; renderMeals(); }
+function closeMeals() { $("meals").hidden = true; }
+function clearCheckedMeals() {
+  const list = items.filter(i => i.checked && isMeal(i));
+  if (!list.length) return;
+  remember(`Cleared ${list.length} meal${list.length > 1 ? "s" : ""}`, () => list.forEach(x => backend.putItem(x)));
+  backend.delItems(list);
+}
+/* Rename a day: swap its title for a text box. Enter or tapping away saves, Escape cancels, empty restores the original name. */
+let renaming = false;   // true while a day name is being typed: the screen must not rebuild under it
+function startRename(day, head, main) {
+  renaming = true;
+  const cur = dayTitle(day);
+  const inp = document.createElement("input");
+  inp.className = "dname"; inp.value = cur; inp.maxLength = 40;
+  inp.setAttribute("aria-label", "Name for " + day.day);
+  inp.setAttribute("enterkeyhint", "done"); inp.setAttribute("autocomplete", "off");
+  head.replaceChild(inp, main);
+  head.querySelector(".dedit").hidden = true;
+  inp.focus(); inp.select();
+  let finished = false;
+  const finish = save => {
+    if (finished) return;
+    finished = true;
+    renaming = false;
+    if (save) {
+      const v = tidy(inp.value);
+      if (v !== cur) backend.setMealName(day.id, v === day.label ? "" : v);
+    }
+    renderMeals();
+  };
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") finish(true);
+    else if (e.key === "Escape") { e.stopPropagation(); finish(false); }   // cancel the rename only, not the whole screen
+  });
+  inp.addEventListener("blur", () => finish(true));
+}
+function renderMeals() {
+  const meals = document.getElementById("meals");
+  const nChecked = items.filter(i => i.checked && isMeal(i)).length;
+  const cb = document.getElementById("mealsClear");
+  cb.disabled = !nChecked;
+  cb.textContent = nChecked ? `Clear checked (${nChecked})` : "Clear checked";
+  if (meals.hidden) return;
+  const body = document.getElementById("mealsBody");
+  if (renaming) return;   // don't rebuild while a day name is being typed
+  const keep = body.scrollTop;
+  body.innerHTML = "";
+  MEAL_DAYS.forEach(day => {
+    const mine = items.filter(i => i.area === day.id).sort(byOrder);
+    const left = mine.filter(i => !i.checked).length;
+    const title = dayTitle(day);
+    const sec = document.createElement("section");
+    sec.className = "mgroup";
+    sec.style.setProperty("--c", day.color);
+    const head = document.createElement("div");
+    head.className = "dhead";
+    const main = document.createElement("button");
+    main.className = "dmain";
+    main.setAttribute("aria-label", "Add a meal to " + title);
+    main.innerHTML = '<span class="micon">' + day.icon + '</span><span class="mtitles"><span class="mtitle"></span><span class="msub"></span></span><span class="mcount"></span>';
+    main.querySelector(".mtitle").textContent = title;
+    const sub = main.querySelector(".msub");
+    if (title.toLowerCase().includes(day.day.toLowerCase())) sub.remove(); else sub.textContent = day.day;
+    const count = main.querySelector(".mcount");
+    if (mine.length) count.textContent = left ? left + " to cook" : "Done ✓"; else count.remove();
+    main.addEventListener("click", () => openArea(day.id));
+    const rn = document.createElement("button");
+    rn.className = "dedit"; rn.textContent = "✎";
+    rn.setAttribute("aria-label", "Rename " + title);
+    rn.addEventListener("click", () => startRename(day, head, main));
+    const plus = document.createElement("button");
+    plus.className = "mplus dplus"; plus.textContent = "+";
+    plus.setAttribute("aria-label", "Add a meal to " + title);
+    plus.addEventListener("click", () => openArea(day.id));
+    head.append(main, rn, plus);
+    sec.appendChild(head);
+    if (!mine.length) {
+      const e = document.createElement("div");
+      e.className = "dempty";
+      e.textContent = "Nothing planned yet. Tap + to add a meal.";
+      sec.appendChild(e);
+    }
+    mine.forEach(it => sec.appendChild(buildRow(it, day.id, sec, body)));
+    body.appendChild(sec);
+  });
+  body.scrollTop = keep;
+}
+
 /* While a row is being dragged, incoming changes wait so the list doesn't rebuild under your finger. */
 function refresh() {
   if (drag) { drag.pending = true; return; }
-  renderMap(); renderMaster(); renderModal();
+  renderMap(); renderMaster(); renderMeals(); renderModal();
 }
 
 let scrollToEnd = false;
@@ -932,10 +1110,17 @@ $("noteInput").addEventListener("keydown", e => { if (e.key === "Enter") finishE
 $("noteInput").addEventListener("input", renderNoteChips);
 $("clearBtn").addEventListener("click", () => clearChecked(current.id));
 $("clearAllBtn").addEventListener("click", clearAllChecked);
+$("mealBtn").addEventListener("click", openMeals);
+$("mealsClose").addEventListener("click", closeMeals);
+$("mealsDone").addEventListener("click", closeMeals);
+$("mealsClear").addEventListener("click", clearCheckedMeals);
 $("exitBtn").addEventListener("click", closeApp);
 $("closeBtn").addEventListener("click", closeModal);
 $("backdrop").addEventListener("click", e => { if (e.target === $("backdrop")) closeModal(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && current) closeModal(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (current) closeModal(); else if (!$("meals").hidden && !(document.activeElement && document.activeElement.classList.contains("dname"))) closeMeals();
+});
 
 /* ---------- Edit defaults: reorder, rename, delete, add ---------- */
 const defRows = () => [...$("defList").children];
@@ -1099,6 +1284,7 @@ backend.start(
   list => { items = list; refresh(); },
   c => { custom = c || {}; refresh(); },
   p => { presets = p || {}; refresh(); },
+  n => { mealNames = n || {}; refresh(); },
   setStatus
 );
 
