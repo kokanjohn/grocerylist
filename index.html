@@ -288,6 +288,24 @@
   .mrow.done .box { background: var(--c); border-color: color-mix(in srgb, var(--c) 55%, #4a4a58); }
   .master-empty { color: var(--ink-soft); text-align: center; padding: 28px 20px; font-size: .95rem; line-height: 1.4; }
 
+  /* ---------- Item pictures ---------- */
+  .pic-btn { flex: none; width: 40px; height: 44px; border: 0; background: none; font-size: 1.05rem; cursor: pointer; }
+  .mrow .pic-btn { width: 44px; height: 48px; }
+  .defpic { flex: none; width: 40px; height: 44px; border: 0; background: none; font-size: 1.05rem; cursor: pointer; opacity: .35; filter: grayscale(1); }
+  .defpic.has { opacity: 1; filter: none; }
+  .fld em { font-style: normal; font-weight: 600; opacity: .7; }
+  .pic-back { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .pic-back[hidden] { display: none; }
+  .pic-card { width: min(100%, 440px); max-height: 100%; overflow-y: auto; background: var(--paper); color: var(--ink); border-radius: 20px; padding: 14px 14px 16px; }
+  .pic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 10px; }
+  .pic-head .close { background: rgba(0,0,0,.1); }
+  .pic-stage { display: grid; place-items: center; min-height: 120px; max-height: 52vh; margin-bottom: 12px; border-radius: 14px; background: #fff; border: 1px solid rgba(0,0,0,.08); overflow: hidden; }
+  .pic-stage img { display: block; max-width: 100%; max-height: 52vh; object-fit: contain; }
+  .pic-stage img[hidden] { display: none; }
+  .pic-stage p { margin: 0; padding: 18px; text-align: center; color: var(--ink-soft); font-size: .9rem; }
+  .pic-btns { display: flex; gap: 10px; }
+  .pic-save { background: #9ddbc8; color: #2b3340; }
+
   /* ---------- Weekly Meal Planning: button on the main screen (portrait only) and the full screen it opens ---------- */
   .meal-btn { display: none; }
   .meals { position: fixed; inset: 0; z-index: 8; background: #000; display: flex; flex-direction: column;
@@ -423,7 +441,21 @@
         </span>
       </label>
       <div class="chips" id="noteChips"></div>
+      <label class="fld"><span>Picture link <em>(optional)</em></span>
+        <input id="picInput" type="url" inputmode="url" placeholder="Paste a picture address…" enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </label>
     </section>
+  </div>
+</div>
+
+<div class="pic-back" id="pic" hidden>
+  <div class="pic-card" role="dialog" aria-label="Item picture">
+    <div class="pic-head"><strong id="picTitle"></strong><button class="close" id="picClose" aria-label="Close">✕</button></div>
+    <div class="pic-stage"><img id="picImg" alt="" referrerpolicy="no-referrer"><p id="picMsg"></p></div>
+    <label class="fld"><span>Picture link</span>
+      <input id="picUrl" type="url" inputmode="url" placeholder="Paste a picture address…" enterkeyhint="done" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </label>
+    <div class="pic-btns"><button id="picRemove" class="bar-btn">Remove</button><button id="picSave" class="bar-btn pic-save">Save</button></div>
   </div>
 </div>
 
@@ -512,6 +544,25 @@ const MEAL_DAYS = [
 ].map(d => ({ ...d, meal: true }));
 const areaById = id => AREAS.concat(MEAL_DAYS).find(a => a.id === id);
 const isMeal = it => typeof it.area === "string" && it.area.startsWith("meal-");
+/* Pictures: a web address saved per item NAME (not per row), so a picture set on "Butter" follows every Butter,
+   including future ones and the quick-add default. Saving an empty link removes it. */
+let images = {};
+const imgKey = n => String(n || "").trim().toLowerCase();
+const imgOf = n => images[imgKey(n)] || "";
+/* Accepts a picture address, or a Kroger product-page link (turned into that product's front photo).
+   Returns "" for empty, null when it isn't a usable web address. */
+function cleanImgUrl(raw) {
+  let v = String(raw || "").trim();
+  if (!v) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
+  let u;
+  try { u = new URL(v); } catch (e) { return null; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  if (!u.hostname.includes(".")) return null;
+  const k = /(^|\.)kroger\.com$/i.test(u.hostname) && u.pathname.match(/^\/p\/.*\/(\d{8,14})\/?$/);
+  if (k) return "https://www.kroger.com/product/images/large/front/" + k[1];
+  return u.href;
+}
 let mealNames = {};   // your edited day nicknames: { "meal-sat": "Pizza night" }
 const dayTitle = d => (mealNames[d.id] || d.label).trim();
 /* Title shown on a list: for meals, the nickname, plus the weekday if the nickname no longer says it */
@@ -589,25 +640,27 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 
 /* Local-only: saves in this browser (used until Firebase is configured, or if it can't load) */
 function localBackend() {
-  const K = "grocery-map-v1", CK = "grocery-map-custom-v1", PK = "grocery-map-presets-v1", MK = "grocery-map-mealnames-v1";
+  const K = "grocery-map-v1", CK = "grocery-map-custom-v1", PK = "grocery-map-presets-v1", MK = "grocery-map-mealnames-v1", IK = "grocery-map-images-v1";
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-  let it = rd(K, []), cu = rd(CK, {}), pr = rd(PK, {}), mn = rd(MK, {});
-  let onItems = () => {}, onCustom = () => {}, onPresets = () => {}, onNames = () => {};
+  let it = rd(K, []), cu = rd(CK, {}), pr = rd(PK, {}), mn = rd(MK, {}), im = rd(IK, {});
+  let onItems = () => {}, onCustom = () => {}, onPresets = () => {}, onNames = () => {}, onImages = () => {};
   const emit = () => {
-    try { localStorage.setItem(K, JSON.stringify(it)); localStorage.setItem(PK, JSON.stringify(pr)); localStorage.setItem(MK, JSON.stringify(mn)); } catch (e) {}
+    try { localStorage.setItem(K, JSON.stringify(it)); localStorage.setItem(PK, JSON.stringify(pr)); localStorage.setItem(MK, JSON.stringify(mn)); localStorage.setItem(IK, JSON.stringify(im)); } catch (e) {}
     onItems(it.map(x => ({ ...x })));
     onCustom(JSON.parse(JSON.stringify(cu)));
     onPresets(JSON.parse(JSON.stringify(pr)));
     onNames(JSON.parse(JSON.stringify(mn)));
+    onImages(JSON.parse(JSON.stringify(im)));
   };
   return {
-    start(i, c, p, n, status) { onItems = i; onCustom = c; onPresets = p; onNames = n; emit(); status("local"); },
+    start(i, c, p, n, g, status) { onItems = i; onCustom = c; onPresets = p; onNames = n; onImages = g; emit(); status("local"); },
     putItem(x) { const n = it.findIndex(y => y.id === x.id); if (n >= 0) it[n] = { ...x }; else it.push({ ...x }); emit(); },
     patchItem(id, p) { const x = it.find(y => y.id === id); if (x) { Object.assign(x, p); emit(); } },
     patchItems(list) { list.forEach(u => { const x = it.find(y => y.id === u.id); if (x) Object.assign(x, u.patch); }); emit(); },
     delItems(list) { const ids = new Set(list.map(x => x.id)); it = it.filter(x => !ids.has(x.id)); emit(); },
     setPresets(a, arr) { pr[a] = arr.slice(); emit(); },
     setMealName(day, name) { if (name) mn[day] = name; else delete mn[day]; emit(); },
+    setImage(key, url) { if (url) im[key] = url; else delete im[key]; emit(); },
   };
 }
 
@@ -624,9 +677,10 @@ async function cloudBackend() {
   const customRef = fs.doc(db, "lists", LIST_ID, "meta", "custom");
   const presetsRef = fs.doc(db, "lists", LIST_ID, "meta", "presets");
   const namesRef = fs.doc(db, "lists", LIST_ID, "meta", "mealnames");
+  const imagesRef = fs.doc(db, "lists", LIST_ID, "meta", "images");
   const warn = e => console.warn("Sync problem:", e);
   return {
-    start(onItems, onCustom, onPresets, onNames, status) {
+    start(onItems, onCustom, onPresets, onNames, onImages, status) {
       const report = snap => {
         if (snap.metadata.hasPendingWrites) status(navigator.onLine ? "saving" : "offline");
         else if (snap.metadata.fromCache) status(navigator.onLine ? "connecting" : "offline");
@@ -639,6 +693,7 @@ async function cloudBackend() {
       fs.onSnapshot(customRef, snap => onCustom(snap.exists() ? snap.data() : {}), warn);
       fs.onSnapshot(presetsRef, snap => onPresets(snap.exists() ? snap.data() : {}), warn);
       fs.onSnapshot(namesRef, snap => onNames(snap.exists() ? snap.data() : {}), warn);
+      fs.onSnapshot(imagesRef, snap => onImages(snap.exists() ? snap.data() : {}), warn);
     },
     putItem(x) { const { id, ...rest } = x; fs.setDoc(fs.doc(itemsCol, id), rest).catch(warn); },
     patchItem(id, p) { fs.updateDoc(fs.doc(itemsCol, id), p).catch(warn); },
@@ -654,6 +709,7 @@ async function cloudBackend() {
     },
     setPresets(a, arr) { fs.setDoc(presetsRef, { [a]: arr }, { merge: true }).catch(warn); },
     setMealName(day, name) { fs.setDoc(namesRef, { [day]: name }, { merge: true }).catch(warn); },
+    setImage(key, url) { fs.setDoc(imagesRef, { [key]: url }, { merge: true }).catch(warn); },
   };
 }
 
@@ -780,6 +836,7 @@ function startEdit(id) {
   $("nameInput").value = it.name;
   $("noteInput").placeholder = current && current.meal ? "Sides, notes, who's cooking…" : "Brand, size, type…";
   $("noteInput").value = it.note || "";
+  $("picInput").value = imgOf(it.name);
   renderModal();
   if (!variantsFor(it).length) $("noteInput").focus();
 }
@@ -792,7 +849,10 @@ function finishEdit(commit) {
         notice(`${name} is already on this list`);
         return;
       }
+      const pic = cleanImgUrl($("picInput").value);
+      if (pic === null) { notice("That picture link doesn't look like a web address"); return; }
       backend.patchItem(it.id, { name, note: tidy($("noteInput").value.replace(/\s*,\s*/g, ", ")) });
+      if (pic !== imgOf(name)) backend.setImage(imgKey(name), pic);
     }
   }
   editingId = null;
@@ -874,6 +934,7 @@ function renderModal() {
       onDrop: saveItemOrder,
     }));
     li.append(main);
+    if (imgOf(it.name)) li.append(picButton(it.name));
     const ed = document.createElement("button");
     ed.className = "edit-btn" + (it.note ? " has-note" : (variantsFor(it).length ? " hint" : ""));
     ed.textContent = "✎";
@@ -921,6 +982,43 @@ function closeApp() {
   setTimeout(() => { if (!document.hidden) notice("Can't close from here. Swipe up to close the app."); }, 500);
 }
 
+/* ---------- Picture viewer / editor ---------- */
+let picName = "";
+function openPic(name) {
+  picName = name;
+  const url = imgOf(name);
+  $("picTitle").textContent = name;
+  $("picUrl").value = url;
+  showPic(url);
+  $("pic").hidden = false;
+  if (!url) setTimeout(() => $("picUrl").focus(), 50);
+}
+function showPic(url) {
+  const img = $("picImg"), msg = $("picMsg");
+  img.onload = img.onerror = null;
+  if (!url) { img.hidden = true; img.removeAttribute("src"); msg.textContent = "No picture yet. Paste a link below."; msg.hidden = false; return; }
+  img.hidden = true; msg.hidden = false; msg.textContent = "Loading…";
+  img.onload = () => { img.hidden = false; msg.hidden = true; };
+  img.onerror = () => { img.hidden = true; msg.hidden = false; msg.textContent = "Couldn't load that picture. The site may not allow it, or the link isn't a picture. Try a different link."; };
+  img.src = url;
+}
+function closePic() { $("pic").hidden = true; }
+function savePic() {
+  const url = cleanImgUrl($("picUrl").value);
+  if (url === null) { $("picMsg").hidden = false; $("picImg").hidden = true; $("picMsg").textContent = "That doesn't look like a web address."; return; }
+  if (url !== imgOf(picName)) backend.setImage(imgKey(picName), url);
+  $("picUrl").value = url;
+  showPic(url);
+}
+function picButton(name) {
+  const b = document.createElement("button");
+  b.className = "pic-btn"; b.textContent = "🖼️";
+  b.title = "Show picture";
+  b.setAttribute("aria-label", "Show picture of " + name);
+  b.addEventListener("click", e => { e.stopPropagation(); openPic(name); });
+  return b;
+}
+
 /* One item row used by the portrait master list and the weekly meal screen: handle, check-off, pencil. */
 function buildRow(it, areaId, sec, host) {
   const row = document.createElement("div");
@@ -948,7 +1046,9 @@ function buildRow(it, areaId, sec, host) {
     peers: r => [...sec.querySelectorAll(":scope > .mrow")].filter(x => x.classList.contains("done") === r.classList.contains("done")),
     onDrop: saveItemOrder,
   }));
-  row.append(main, ed, grip);   // handle sits at the far right
+  row.append(main);
+  if (imgOf(it.name)) row.append(picButton(it.name));
+  row.append(ed, grip);   // handle sits at the far right
   return row;
 }
 
@@ -1103,6 +1203,12 @@ function submitFreeform() {
 $("addBtn").addEventListener("click", submitFreeform);
 $("newItem").addEventListener("keydown", e => { if (e.key === "Enter") submitFreeform(); });
 $("noteDone").addEventListener("click", () => finishEdit(true));
+$("picInput").addEventListener("keydown", e => { if (e.key === "Enter") finishEdit(true); });
+$("picClose").addEventListener("click", closePic);
+$("picSave").addEventListener("click", savePic);
+$("picRemove").addEventListener("click", () => { $("picUrl").value = ""; savePic(); });
+$("picUrl").addEventListener("keydown", e => { if (e.key === "Enter") savePic(); });
+$("pic").addEventListener("click", e => { if (e.target === $("pic")) closePic(); });
 $("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("noteInput").focus(); } });
 $("nameInput").addEventListener("input", renderNoteChips);
 $("noteCancel").addEventListener("click", () => finishEdit(false));
@@ -1119,6 +1225,7 @@ $("closeBtn").addEventListener("click", closeModal);
 $("backdrop").addEventListener("click", e => { if (e.target === $("backdrop")) closeModal(); });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (!$("pic").hidden) { closePic(); return; }
   if (current) closeModal(); else if (!$("meals").hidden && !(document.activeElement && document.activeElement.classList.contains("dname"))) closeMeals();
 });
 
@@ -1141,11 +1248,15 @@ function makeDefRow(name) {
   inp.setAttribute("enterkeyhint", "done"); inp.setAttribute("autocomplete", "off");
   inp.addEventListener("keydown", e => { if (e.key === "Enter") inp.blur(); });
   inp.addEventListener("change", () => renameDef(li, inp));
+  const pic = document.createElement("button");
+  pic.className = "defpic" + (imgOf(name) ? " has" : ""); pic.textContent = "🖼️";
+  pic.setAttribute("aria-label", "Picture for " + name);
+  pic.addEventListener("click", () => openPic(inp.value.trim() || name));
   const rm = document.createElement("button");
   rm.className = "remove"; rm.textContent = "✕";
   rm.setAttribute("aria-label", "Delete " + name);
   rm.addEventListener("click", () => removeDef(li));
-  li.append(inp, rm, grip);   // handle sits at the far right
+  li.append(inp, pic, rm, grip);   // handle sits at the far right
   return li;
 }
 
@@ -1285,6 +1396,7 @@ backend.start(
   c => { custom = c || {}; refresh(); },
   p => { presets = p || {}; refresh(); },
   n => { mealNames = n || {}; refresh(); },
+  g => { images = g || {}; refresh(); },
   setStatus
 );
 
