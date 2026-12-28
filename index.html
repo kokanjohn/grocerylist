@@ -277,7 +277,7 @@
   .mmain {
     flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px;
     border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 600;
-    text-align: left; padding: 10px 6px 10px 0; cursor: pointer;
+    text-align: left; padding: 10px 6px 10px 14px; cursor: pointer;
   }
   .mmain:active { background: color-mix(in srgb, var(--c) 14%, var(--paper)); }
   .medit { flex: none; width: 48px; height: 48px; border: 0; background: none; color: var(--ink-soft); font-size: 1.1rem; cursor: pointer; }
@@ -873,7 +873,7 @@ function renderModal() {
       peers: r => [...list.children].filter(x => x.dataset.id && x.classList.contains("done") === r.classList.contains("done")),
       onDrop: saveItemOrder,
     }));
-    li.append(grip, main);
+    li.append(main);
     const ed = document.createElement("button");
     ed.className = "edit-btn" + (it.note ? " has-note" : (variantsFor(it).length ? " hint" : ""));
     ed.textContent = "✎";
@@ -889,7 +889,7 @@ function renderModal() {
       sd.addEventListener("click", () => saveDefault(current.id, it.id));
       li.append(sd);
     }
-    li.append(rm);
+    li.append(rm, grip);   // handle sits at the far right
     list.appendChild(li);
   });
   $("clearBtn").disabled = !mine.some(i => i.checked);
@@ -948,7 +948,7 @@ function buildRow(it, areaId, sec, host) {
     peers: r => [...sec.querySelectorAll(":scope > .mrow")].filter(x => x.classList.contains("done") === r.classList.contains("done")),
     onDrop: saveItemOrder,
   }));
-  row.append(grip, main, ed);
+  row.append(main, ed, grip);   // handle sits at the far right
   return row;
 }
 
@@ -1145,7 +1145,7 @@ function makeDefRow(name) {
   rm.className = "remove"; rm.textContent = "✕";
   rm.setAttribute("aria-label", "Delete " + name);
   rm.addEventListener("click", () => removeDef(li));
-  li.append(grip, inp, rm);
+  li.append(inp, rm, grip);   // handle sits at the far right
   return li;
 }
 
