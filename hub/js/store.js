@@ -132,7 +132,7 @@ function demoStore(cb) {
       { ...ev("Dentist", "John", d(4), "08:30", "09:30"), where: "123 Main St, Columbus, OH" }, ev("Book club", "Melissa", d(4), "19:00", "20:30", "monthly"), ev("Grandpa’s birthday", "Family", d(5), "", ""), { ...ev("Haircut", "Nate", d(3), "", ""), tbd: true },
     ],
     chores: [ch("Melissa", "Pack lunches", "daily"), ch("Melissa", "Plan meals", "weekly", 6), ch("John", "Run dishwasher", "daily"), ch("John", "Trash & recycling out", "weekly", 3),
-      ch("Ollie", "Make bed", "daily"), ch("Ollie", "Feed the cat", "daily"), ch("Ollie", "Clean room", "weekly", 6), ch("Nate", "Make bed", "daily"), ch("Nate", "Pick up toys", "weekly", 5)],
+      ch("Ollie", "Make bed", "daily"), ch("Ollie", "Feed the cat", "daily"), ch("Ollie", "Clean room", "weekly", 6), ch("Nate", "Make bed", "daily"), ch("Nate", "Pick up toys", "weekly", 5), { ...ch("Nate", "Take a shower", "days"), days: [0, 2, 4, 6] }, { ...ch("Nate", "Practice reading", "days"), days: [1, 3, 5] }],
     items: [it("aisle2", "Laundry detergent"), it("aisle2", "Fabric softener"), it("cold", "Milk", false, "2%"), it("cold", "Eggs", true), it("produce", "Bananas"), it("meat", "Chicken"),
       it("meal-tue", "Tacos"), it("meal-tue", "Mexican rice"), it("meal-wed", "Stromboli"), it("meal-sun", "Tomato soup", true)],
     presets: {}, custom: {}, mealNames: { "meal-wed": "Whatever Wednesday" }, images: {},
