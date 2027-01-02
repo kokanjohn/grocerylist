@@ -158,9 +158,13 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 .agenda-day.is-today { border-color: var(--edge); background: var(--soft); }
 .agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .agenda-head h2 { font-size: 1.25rem; }
-.agenda-ev { display: flex; align-items: flex-start; gap: 0.8rem; border: 0; border-radius: 0.8rem; background: var(--c); padding: 0.6rem 0.8rem; text-align: left; color: var(--ink); }
+.agenda-ev { display: flex; align-items: stretch; border-radius: 0.8rem; background: var(--c); color: var(--ink); }
+.agenda-main { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 0.8rem; border: 0; background: transparent; padding: 0.6rem 0.8rem; text-align: left; color: var(--ink); }
+.map-btn { flex-shrink: 0; width: 3rem; display: flex; align-items: center; justify-content: center; color: var(--ink); border-left: 2px solid var(--panel); }
+.where-row { display: flex; align-items: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+.map-link { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; color: var(--ink); }
 .agenda-ev .when { flex: 0 0 6.6rem; font-weight: 800; font-size: 0.9rem; padding-top: 0.1rem; }
-.agenda-ev .what { display: flex; flex-direction: column; }
+.agenda-ev .what { display: flex; flex-direction: column; min-width: 0; }
 .agenda-ev .what span { font-size: 0.85rem; color: var(--ink4); font-weight: 700; }
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; touch-action: pan-y; }
 .wd { text-align: center; font-weight: 800; font-size: 0.8rem; color: var(--ink2); padding-bottom: 0.2rem; }

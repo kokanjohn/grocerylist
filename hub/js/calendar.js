@@ -95,6 +95,23 @@ function timeGrid(ctx) {
   </div>`;
 }
 
+/* Opens the address in the phone's own maps app: Apple Maps on iPhone and iPad, Google Maps elsewhere */
+export function mapsUrl(addr) {
+  const q = encodeURIComponent(addr.trim());
+  const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return apple ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`;
+}
+const PIN = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+function agendaRow(ctx, e, d) {
+  const where = (e.where || "").trim();
+  return `<div class="agenda-ev" style="--c:${ctx.colorOf(e.who)}">
+    <button class="agenda-main" data-act="open" data-id="${e.id}" data-day="${d}">
+      <span class="when">${e.time ? rangeLabel(mins(e.time), endOf(e)) : "All day"}</span>
+      <span class="what"><strong>${esc(e.title)}</strong><span>${esc(e.who)}${where ? " · " + esc(where) : ""}</span></span></button>
+    ${where && !ctx.isLarge() ? `<a class="map-btn" href="${esc(mapsUrl(where))}" target="_blank" rel="noopener" aria-label="Open ${esc(where)} in Maps">${PIN}</a>` : ""}
+  </div>`;
+}
+
 function agenda(ctx) {
   const t = today();
   return `<div class="agenda" data-swipe>${[0, 1, 2, 3, 4].map((i) => {
@@ -102,9 +119,7 @@ function agenda(ctx) {
     return `<section class="agenda-day ${d === t ? "is-today" : ""}">
       <div class="agenda-head"><h2 class="serif">${dayName(d)}${d === t ? " · Today" : ""}</h2>
         <button class="round small" data-act="add" data-day="${d}" aria-label="Add event on ${dayName(d)}">+</button></div>
-      ${list.length ? list.map((e) => `<button class="agenda-ev" data-act="open" data-id="${e.id}" data-day="${d}" style="--c:${ctx.colorOf(e.who)}">
-        <span class="when">${e.time ? rangeLabel(mins(e.time), endOf(e)) : "All day"}</span>
-        <span class="what"><strong>${esc(e.title)}</strong><span>${esc(e.who)}</span></span></button>`).join("") : '<p class="muted small">Nothing planned</p>'}
+      ${list.length ? list.map((e) => agendaRow(ctx, e, d)).join("") : '<p class="muted small">Nothing planned</p>'}
     </section>`;
   }).join("")}</div>`;
 }
@@ -132,7 +147,7 @@ function monthView(ctx) {
   if (!phone) return grid;
   const d = view.picked, list = eventsOn(ctx, d);
   return grid + `<section class="agenda-day picked-day"><div class="agenda-head"><h2 class="serif">${dayName(d)}</h2><button class="round small" data-act="add" data-day="${d}" aria-label="Add event on ${dayName(d)}">+</button></div>
-    ${list.length ? list.map((e) => `<button class="agenda-ev" data-act="open" data-id="${e.id}" data-day="${d}" style="--c:${ctx.colorOf(e.who)}"><span class="when">${e.time ? rangeLabel(mins(e.time), endOf(e)) : "All day"}</span><span class="what"><strong>${esc(e.title)}</strong><span>${esc(e.who)}</span></span></button>`).join("") : '<p class="muted small">Nothing planned</p>'}</section>`;
+    ${list.length ? list.map((e) => agendaRow(ctx, e, d)).join("") : '<p class="muted small">Nothing planned</p>'}</section>`;
 }
 
 /* ---------- Actions ---------- */
@@ -166,6 +181,7 @@ function editor(ctx, ev, day, at) {
   const read = () => ({
     title: document.getElementById("ev-title").value.trim(), date: document.getElementById("ev-date").value,
     time: document.getElementById("ev-start").value, end: document.getElementById("ev-end").value,
+    where: (document.getElementById("ev-where") || {}).value?.trim() || "",
     repeat: document.getElementById("ev-repeat").value, until: (document.getElementById("ev-until") || {}).value || "",
   });
   ctx.openDialog({
@@ -176,6 +192,8 @@ function editor(ctx, ev, day, at) {
       <div class="dlg-head"><h2 class="serif">${ev ? "Edit event" : "New event"}</h2><button class="btn" data-act="close">Cancel</button></div>
       <input id="ev-title" class="field big" placeholder="Event name" value="${esc(ev ? ev.title : "")}" autocomplete="off" autofocus data-enter="save">
       <div class="chips who" role="group" aria-label="Who is it for">${ctx.people().map((p) => `<button class="chip" data-act="who" data-name="${esc(p.name)}" aria-pressed="${f.who === p.name}" style="background:${ctx.colorOf(p.name)}">${f.who === p.name ? "✓ " : ""}${esc(p.name)}</button>`).join("")}</div>
+      <div class="where-row"><label class="stack grow">Where <span class="muted">(optional address)</span><input id="ev-where" class="field" placeholder="Address or place name" value="${esc(ev ? ev.where || "" : "")}" autocomplete="off" data-enter="save"></label>
+        ${ev && ev.where && !ctx.isLarge() ? `<a class="btn map-link" href="${esc(mapsUrl(ev.where))}" target="_blank" rel="noopener">${PIN} Open in Maps</a>` : ""}</div>
       <div class="fields">
         <label>Date<input id="ev-date" type="date" class="field" value="${esc(ev ? day : day)}"></label>
         <label>Starts <span class="muted">(blank = all day)</span><input id="ev-start" type="time" class="field" value="${esc(start)}" data-change="startChanged"></label>
@@ -206,7 +224,7 @@ function editor(ctx, ev, day, at) {
         if (!v.title) { document.getElementById("ev-title").focus(); return; }
         if (!v.date) return;
         const end = v.time ? (v.end && v.end > v.time ? v.end : hhmm(Math.min(mins(v.time) + 60, 1439))) : "";
-        const fields = { title: v.title, who: f.who, time: v.time, end, repeat: v.repeat, until: v.repeat === "none" ? "" : v.until };
+        const fields = { title: v.title, who: f.who, where: v.where, time: v.time, end, repeat: v.repeat, until: v.repeat === "none" ? "" : v.until };
         const store = ctx.store;
         if (!f.id) store.putEvent({ id: uid(), ...fields, date: v.date, skip: [] });
         else if (f.series && f.scope === "one") {
