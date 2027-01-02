@@ -1,7 +1,7 @@
 /* Settings: shared family settings (saved for everyone) and this device's own look and sound. */
 
 import { esc, PALETTE, PALETTE_NAMES, timeLabel, tidy } from "./util.js";
-import { MEAL_DAYS, dayTitle } from "./lists.js";
+import { MEAL_DAYS, dayColorName } from "./lists.js";
 
 const TABS = [["general", "Family"], ["device", "This device"], ["calendar", "Calendar"], ["chores", "Chores"], ["meals", "Meals"]];
 const ui = { tab: "general" };
@@ -53,8 +53,12 @@ export function render(ctx) {
     body += heading("Display");
     body += rowWrap("Show “2 of 4 done” for each person", "", toggle("choreCounts", s.choreCounts !== false, "Show chore counts"));
   } else if (ui.tab === "meals") {
-    body += heading("Day names");
-    MEAL_DAYS.forEach((d) => { body += rowWrap(d.day, "", `<button class="btn value" data-act="dayName" data-id="${d.id}">${esc(dayTitle(ctx, d))}</button>`); });
+    body += heading("Day colors");
+    MEAL_DAYS.forEach((d, i) => {
+      const cur = dayColorName(ctx, d);
+      body += rowWrap(d.day, i === 0 ? "The color of each day on the Meals screen." : "",
+        `<div class="swatches" role="group" aria-label="Color for ${d.day}">${PALETTE_NAMES.map((c) => `<button class="swatch" data-act="dayColor" data-id="${d.id}" data-c="${c}" aria-pressed="${cur === c}" aria-label="${c}" style="background:${PALETTE[c]}">${cur === c ? "✓" : ""}</button>`).join("")}</div>`);
+    });
   }
   return `<div class="settings">
     <nav class="set-tabs" aria-label="Settings sections">${TABS.map(([id, l]) => `<button data-act="tab" data-id="${id}" aria-current="${ui.tab === id ? "page" : "false"}">${l}</button>`).join("")}
@@ -137,6 +141,6 @@ export const acts = {
   choreReset: (ctx, d) => ctx.store.saveSettings({ choreReset: ((ctx.state.settings.choreReset ?? 240) + +d.v + 1440) % 1440 }),
   choreWeek: (ctx, d) => ctx.store.saveSettings({ choreWeek: +d.v }),
   choreCounts: (ctx) => ctx.store.saveSettings({ choreCounts: ctx.state.settings.choreCounts === false }),
-  dayName: (ctx, d) => { const day = MEAL_DAYS.find((x) => x.id === d.id); ask(ctx, day.day + "’s name", dayTitle(ctx, day), (v) => ctx.store.setMealName(day.id, v === day.label ? "" : v)); },
+  dayColor: (ctx, d) => ctx.store.saveSettings({ mealColors: { ...(ctx.state.settings.mealColors || {}), [d.id]: d.c } }),
   signout: (ctx) => ctx.store.signOut(),
 };

@@ -1,7 +1,7 @@
 /* Meals and Groceries. They share the grocery app's data: items tagged with an area ("cold", "meal-tue", …),
    favorites per area (meta/presets), day nicknames (meta/mealnames) and pictures per item name (meta/images). */
 
-import { esc, uid, same, key, tidy, cleanImgUrl, WEEKDAYS } from "./util.js";
+import { esc, uid, same, key, tidy, cleanImgUrl, WEEKDAYS, PALETTE } from "./util.js";
 
 const tint = (hex, a = 0.38) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
@@ -19,13 +19,13 @@ export const AREAS = [
 const WALK = ["produce", "cold", "aisle1", "aisle2", "aisle3", "meat", "frozen", "deli", "beer"];
 
 export const MEAL_DAYS = [
-  { id: "meal-sun", day: "Sunday", label: "Soup & Salad Sunday", color: "#c8e6a0", presets: ["Chicken noodle soup", "Tomato soup", "Chili", "Broccoli cheddar soup", "Caesar salad", "Cobb salad", "Garden salad"] },
-  { id: "meal-mon", day: "Monday", label: "Meatless Monday", color: "#9ddbc8", presets: ["Spaghetti", "Grilled cheese", "Veggie stir fry", "Bean burritos", "Quesadillas", "Mac and cheese", "Veggie pizza"] },
-  { id: "meal-tue", day: "Tuesday", label: "Taco Tuesday", color: "#fbe08a", presets: ["Beef tacos", "Chicken tacos", "Fish tacos", "Taco salad", "Burrito bowls", "Nachos", "Quesadillas"] },
-  { id: "meal-wed", day: "Wednesday", label: "Chicken Wednesday", color: "#f5a9b8", presets: ["Baked chicken", "Chicken parmesan", "Chicken alfredo", "Chicken stir fry", "Grilled chicken", "Chicken and rice", "Chicken nuggets"] },
-  { id: "meal-thu", day: "Thursday", label: "YOYO Thursday", color: "#b4b9f5", presets: ["Leftovers", "Sandwiches", "Frozen pizza", "Frozen dinners", "Breakfast for dinner", "Snack plate", "Cereal"] },
-  { id: "meal-fri", day: "Friday", label: "Restaurant Friday", color: "#e3b8f0", presets: ["Chinese", "Mexican", "Italian", "Pizza", "Burgers", "Sushi", "Barbecue"] },
-  { id: "meal-sat", day: "Saturday", label: "Special Saturday", color: "#f7b7a3", presets: ["Pizza", "Burgers", "Hot dogs", "Wings", "Nachos", "Steak"] },
+  { id: "meal-sun", color0: "green", day: "Sunday", label: "Soup & Salad Sunday", color: "#c8e6a0", presets: ["Chicken noodle soup", "Tomato soup", "Chili", "Broccoli cheddar soup", "Caesar salad", "Cobb salad", "Garden salad"] },
+  { id: "meal-mon", color0: "teal", day: "Monday", label: "Meatless Monday", color: "#9ddbc8", presets: ["Spaghetti", "Grilled cheese", "Veggie stir fry", "Bean burritos", "Quesadillas", "Mac and cheese", "Veggie pizza"] },
+  { id: "meal-tue", color0: "yellow", day: "Tuesday", label: "Taco Tuesday", color: "#fbe08a", presets: ["Beef tacos", "Chicken tacos", "Fish tacos", "Taco salad", "Burrito bowls", "Nachos", "Quesadillas"] },
+  { id: "meal-wed", color0: "pink", day: "Wednesday", label: "Chicken Wednesday", color: "#f5a9b8", presets: ["Baked chicken", "Chicken parmesan", "Chicken alfredo", "Chicken stir fry", "Grilled chicken", "Chicken and rice", "Chicken nuggets"] },
+  { id: "meal-thu", color0: "blue", day: "Thursday", label: "YOYO Thursday", color: "#b4b9f5", presets: ["Leftovers", "Sandwiches", "Frozen pizza", "Frozen dinners", "Breakfast for dinner", "Snack plate", "Cereal"] },
+  { id: "meal-fri", color0: "purple", day: "Friday", label: "Restaurant Friday", color: "#e3b8f0", presets: ["Chinese", "Mexican", "Italian", "Pizza", "Burgers", "Sushi", "Barbecue"] },
+  { id: "meal-sat", color0: "orange", day: "Saturday", label: "Special Saturday", color: "#f7b7a3", presets: ["Pizza", "Burgers", "Hot dogs", "Wings", "Nachos", "Steak"] },
 ].map((d) => ({ ...d, meal: true, tint: tint(d.color, 0.42) }));
 
 /* Suggested details for specific items (same as the grocery app) */
@@ -39,8 +39,10 @@ const VARIANTS = {
 
 const allAreas = AREAS.concat(MEAL_DAYS);
 const areaById = (id) => allAreas.find((a) => a.id === id);
-export const dayTitle = (ctx, d) => (ctx.state.mealNames[d.id] || d.label).trim();
-const areaTitle = (ctx, a) => (a.meal ? dayTitle(ctx, a) : a.title);
+/* Meal days show just the weekday; each day's color is picked in Settings > Meals */
+export const dayColorName = (ctx, d) => ((ctx.state.settings.mealColors || {})[d.id]) || d.color0;
+const tintOf = (ctx, a) => (a.meal ? PALETTE[dayColorName(ctx, a)] || PALETTE.gray : a.tint);
+const areaTitle = (ctx, a) => (a.meal ? a.day : a.title);
 const orderKey = (it) => (typeof it.order === "number" ? it.order : it.ts || 0);
 const byOrder = (a, b) => (a.checked - b.checked) || (orderKey(a) - orderKey(b));
 const inArea = (ctx, id) => ctx.state.items.filter((i) => i.area === id).sort(byOrder);
@@ -92,7 +94,7 @@ const sortArea = (ctx, ids) => ctx.store.patchItems(ids.map((id, i) => ({ id, pa
 
 /* ---------- Dialog: one store section or meal day ---------- */
 function areaPanel(ctx, areaId) {
-  const a = areaById(areaId), ui = { editFav: false, renaming: false };
+  const a = areaById(areaId), ui = { editFav: false };
   const typed = () => (document.getElementById("add-text") || {}).value || "";
   const clearTyped = () => { const i = document.getElementById("add-text"); if (i) { i.value = ""; i.focus(); } };
   ctx.openDialog({
@@ -101,9 +103,8 @@ function areaPanel(ctx, areaId) {
       const mine = inArea(ctx, a.id), favs = defaultsFor(ctx, a);
       const has = (n) => mine.some((i) => same(i.name, n) && !i.checked);
       return `
-      <div class="dlg-head"><span class="dot" style="background:${a.tint}"></span>
-        ${ui.renaming ? `<input id="day-name" class="field" value="${esc(dayTitle(ctx, a))}" aria-label="Day name" data-enter="saveName"><button class="btn primary" data-act="saveName">Save name</button><button class="btn" data-act="cancelName">Cancel</button>`
-          : `<h2 class="serif">${esc(areaTitle(ctx, a))}${a.meal && !areaTitle(ctx, a).toLowerCase().includes(a.day.toLowerCase()) ? ` <span class="muted">(${a.day})</span>` : ""}</h2>${a.meal ? '<button class="btn small" data-act="rename">Rename</button>' : ""}`}
+      <div class="dlg-head"><span class="dot" style="background:${tintOf(ctx, a)}"></span>
+        <h2 class="serif">${esc(areaTitle(ctx, a))}</h2>
         <button class="btn primary push" data-act="close">Done</button></div>
       <div class="add-row"><input id="add-text" class="field" placeholder="${a.meal ? "Add a meal" : "Add something"}" autocomplete="off" data-enter="addTyped" autofocus>
         <button class="btn" data-act="addTyped">Add</button><button class="btn" data-act="favTyped" title="Save what you typed as a favorite">☆ Save as favorite</button></div>
@@ -112,7 +113,7 @@ function areaPanel(ctx, areaId) {
       <div class="sub-head row-between"><h3>${ui.editFav ? "Tap a favorite to remove it" : "Favorites · tap to add"}</h3><button class="btn small" data-act="editFav" aria-pressed="${ui.editFav}">${ui.editFav ? "Done editing" : "Edit favorites"}</button></div>
       <div class="chips">${favs.map((n) => ui.editFav
         ? `<button class="chip removable" data-act="unfav" data-name="${esc(n)}" aria-label="Remove ${esc(n)} from favorites">${esc(n)} ✕</button>`
-        : `<button class="chip" data-act="addFav" data-name="${esc(n)}" aria-pressed="${has(n)}" style="${has(n) ? `background:${a.tint}` : ""}">${has(n) ? "✓ " : ""}${esc(n)}</button>`).join("")}</div>`;
+        : `<button class="chip" data-act="addFav" data-name="${esc(n)}" aria-pressed="${has(n)}" style="${has(n) ? `background:${tintOf(ctx, a)}` : ""}">${has(n) ? "✓ " : ""}${esc(n)}</button>`).join("")}</div>`;
     },
     acts: {
       ...rowActs(ctx),
@@ -128,9 +129,6 @@ function areaPanel(ctx, areaId) {
       addFav: (d) => addItem(ctx, a.id, d.name),
       editFav: () => { ui.editFav = !ui.editFav; ctx.refreshDialog(); },
       unfav: (d) => { const prev = defaultsFor(ctx, a).slice(); ctx.store.setPresets(a.id, prev.filter((n) => !same(n, d.name))); ctx.toast(`Removed ${d.name} from favorites`, () => ctx.store.setPresets(a.id, prev)); },
-      rename: () => { ui.renaming = true; ctx.refreshDialog(); setTimeout(() => { const i = document.getElementById("day-name"); if (i) i.focus(); }, 30); },
-      cancelName: () => { ui.renaming = false; ctx.refreshDialog(); },
-      saveName: () => { const v = document.getElementById("day-name").value.trim(); ctx.store.setMealName(a.id, v && v !== a.label ? v : ""); ui.renaming = false; ctx.refreshDialog(); },
     },
     onSort: (_list, ids) => sortArea(ctx, ids),
   });
@@ -156,7 +154,7 @@ function itemEditor(ctx, it) {
       <label class="stack">Note <span class="muted">(optional, like “2%” or “large”)</span><input id="it-note" class="field" value="${esc(it.note || "")}" autocomplete="off" data-enter="save"></label>
       ${variants.length ? `<div class="chips">${variants.map((v) => `<button class="chip" data-act="variant" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>` : ""}
       <h3 class="sub-head">${meal ? "Day" : "Store section"}</h3>
-      <div class="chips">${targets.map((t) => `<button class="chip" data-act="moveTo" data-id="${t.id}" aria-pressed="${t.id === f.area}" style="${t.id === f.area ? `background:${t.tint}` : ""}">${t.id === f.area ? "✓ " : ""}${esc(meal ? t.day : t.title)}</button>`).join("")}</div>
+      <div class="chips">${targets.map((t) => `<button class="chip" data-act="moveTo" data-id="${t.id}" aria-pressed="${t.id === f.area}" style="${t.id === f.area ? `background:${tintOf(ctx, t)}` : ""}">${t.id === f.area ? "✓ " : ""}${esc(meal ? t.day : t.title)}</button>`).join("")}</div>
       <button class="btn fav-toggle" data-act="fav" aria-pressed="${isFav}">${isFav ? "★ In favorites (tap to remove)" : "☆ Add to favorites"}</button>
       <h3 class="sub-head">Picture</h3>
       <div class="pic-row">
@@ -254,8 +252,8 @@ export const meals = {
     return `<div class="week">${MEAL_DAYS.map((d) => {
       const mine = inArea(ctx, d.id), isToday = d.id === todayId;
       return `<section class="meal-day ${isToday ? "is-today" : ""}">
-        <button class="meal-head" style="background:${d.tint}" data-act="area" data-id="${d.id}" aria-label="Add a meal to ${esc(dayTitle(ctx, d))}">
-          <span class="meal-wd">${d.day}${isToday ? " · Today" : ""}</span><span class="meal-name serif">${esc(dayTitle(ctx, d))}</span></button>
+        <button class="meal-head" style="background:${tintOf(ctx, d)}" data-act="area" data-id="${d.id}" aria-label="Add a meal for ${d.day}">
+          <span class="meal-wd">${d.day}${isToday ? " · Today" : ""}</span></button>
         <div class="items" data-sort="${d.id}">${mine.map((i) => row(ctx, i, { grip: ctx.isLarge() ? false : true })).join("")}</div>
         <button class="add-meal" data-act="area" data-id="${d.id}">+ Add meal</button>
       </section>`;
