@@ -1,7 +1,27 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only the one private list is readable/writable. Everything else is locked.
+
+    // Someone signed in with Google whose email is in the "members" collection
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/members/$(request.auth.token.email.lower()));
+    }
+
+    // Family Hub: calendar events and shared settings. Family members only.
+    match /hub/{document=**} {
+      allow read, write: if isMember();
+    }
+
+    // People can check that they are on the list; the list itself is only edited in the Firebase console.
+    match /members/{email} {
+      allow read: if request.auth != null && request.auth.token.email.lower() == email;
+    }
+
+    // Grocery and meal lists (shared by the old grocery app and Family Hub).
+    // STEP 2, once everyone uses Family Hub: change `if true` to `if isMember()`.
+    // That also retires the old app, which can't sign in.
     match /lists/e03271e707a1b0015ce7da90/{document=**} {
       allow read, write: if true;
     }
