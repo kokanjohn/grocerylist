@@ -9,7 +9,7 @@ import * as settingsScreen from "./settings.js";
 import { initPlaces } from "./places.js";
 
 /* Shown in Settings as "Settings (vN)". Add 1 with every update. */
-export const VERSION = 8;
+export const VERSION = 9;
 
 const SCREENS = {
   calendar: { title: "Calendar", mod: calendar, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
@@ -173,7 +173,7 @@ function renderDenied() {
 function tickClock() { const c = document.getElementById("clock"); if (c) c.textContent = nowLabel(); applyTheme(); }
 function weatherHtml() {
   const w = state.weather;
-  if (!w) return state.settings.place ? "" : `<a href="#settings" class="muted-link">Add your town for weather</a>`;
+  if (!w) return state.settings.place ? "" : `<a href="#settings" class="muted-link">Set up weather</a>`;
   return `${svg(WEATHER_ICON, 22)}${Math.round(w.temp)}° ${esc(w.text)}`;
 }
 const WMO = (c) => c === 0 ? "Clear" : c <= 1 ? "Mostly clear" : c === 2 ? "Partly cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Storms";
