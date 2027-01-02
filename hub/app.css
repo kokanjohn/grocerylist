@@ -5,7 +5,7 @@
   --ink: #1f2933; --ink2: #4b5563; --ink3: #6b7280; --ink4: #374151;
   --ok: #e3f2e4; --ok-line: #b9d8bc; --bad-line: #e9b4ac; --bad-ink: #9b1c1c;
   --scrim: rgba(60, 66, 75, 0.28); --now: #7b8794; --knob: #ffffff; --on: #86b98d; --off: #d4d8de;
-  --serif: "Fraunces", Georgia, serif; --sans: "Nunito", system-ui, -apple-system, sans-serif;
+  --serif: "Literata", Georgia, serif; --sans: "Nunito", system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -23,7 +23,7 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px solid var(--edge2); outline-offset: 2px; }
-.serif { font-family: var(--serif); font-weight: 500; font-variation-settings: "SOFT" 100; }
+.serif { font-family: var(--serif); font-weight: 500; }
 .muted { color: var(--ink2); }
 .small { font-size: 0.9rem; }
 .muted-link { color: var(--ink2); }
@@ -226,7 +226,7 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 
   /* Time grid */
   .grid5 { height: 100%; display: grid; grid-template-columns: 4.4rem repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 0.7rem; row-gap: 0.45rem; user-select: none; touch-action: pan-y; }
-  .day-head { min-height: 3.4rem; border: 2px solid var(--line); border-radius: 1rem; background: var(--panel); font-family: var(--serif); font-variation-settings: "SOFT" 100; font-size: 1.55rem; }
+  .day-head { min-height: 3.4rem; border: 2px solid var(--line); border-radius: 1rem; background: var(--panel); font-family: var(--serif); font-weight: 500; font-size: 1.55rem; }
   .day-head.is-today { border-color: var(--edge); background: var(--soft); }
   .allday-label { align-self: center; text-align: right; font-size: 0.95rem; font-weight: 800; color: var(--ink3); }
   .allday { min-height: 2.9rem; padding: 0.2rem; border-radius: 0.8rem; background: var(--soft); display: flex; flex-direction: column; gap: 0.2rem; }
