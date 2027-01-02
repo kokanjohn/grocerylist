@@ -193,7 +193,8 @@ function editor(ctx, ev, day, at) {
       <div class="dlg-head"><h2 class="serif">${ev ? "Edit event" : "New event"}</h2><button class="btn" data-act="close">Cancel</button></div>
       <input id="ev-title" class="field big" placeholder="Event name" value="${esc(ev ? ev.title : "")}" autocomplete="off" autofocus data-enter="save">
       <div class="chips who" role="group" aria-label="Who is it for">${ctx.people().map((p) => `<button class="chip" data-act="who" data-name="${esc(p.name)}" aria-pressed="${f.who === p.name}" style="background:${ctx.colorOf(p.name)}">${f.who === p.name ? "✓ " : ""}${esc(p.name)}</button>`).join("")}</div>
-      <div class="where-row"><label class="stack grow">Where <span class="muted">(optional address)</span><input id="ev-where" class="field" placeholder="Address or place name" value="${esc(ev ? ev.where || "" : "")}" autocomplete="off" data-enter="save"></label>
+      <div class="where-row"><div class="where-wrap"><label for="ev-where">Where <span class="muted">(optional address)</span></label>
+        <input id="ev-where" class="field" placeholder="Start typing an address or place" value="${esc(ev ? ev.where || "" : "")}" autocomplete="off" autocapitalize="words" data-places data-enter="save"><div class="sugg" role="list"></div></div>
         ${ev && ev.where && !ctx.isLarge() ? `<a class="btn map-link" href="${esc(mapsUrl(ev.where))}" target="_blank" rel="noopener">${PIN} Open in Maps</a>` : ""}</div>
       <div class="fields">
         <label>Date<input id="ev-date" type="date" class="field" value="${esc(ev ? day : day)}"></label>

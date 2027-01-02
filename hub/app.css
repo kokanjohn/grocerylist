@@ -18,7 +18,7 @@
 }
 * { box-sizing: border-box; }
 html { font-size: 16px; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+body { margin: 0; overflow-x: clip; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
@@ -58,8 +58,8 @@ h1, h2, h3 { margin: 0; }
 .btn[aria-pressed="true"] { background: var(--sel); }
 .round { width: 2.75rem; height: 2.75rem; flex-shrink: 0; border: 2px solid var(--line); border-radius: 50%; background: var(--panel); font-size: 1.4rem; line-height: 1; }
 .round.small { width: 2.4rem; height: 2.4rem; font-size: 1.3rem; }
-.seg { display: inline-flex; gap: 0.2rem; padding: 0.2rem; border: 2px solid var(--line); border-radius: 999px; background: var(--panel); flex-wrap: wrap; }
-.seg button { min-height: 2.4rem; padding: 0 0.9rem; border: 0; border-radius: 999px; background: transparent; font-weight: 700; white-space: nowrap; }
+.seg { display: inline-flex; max-width: 100%; gap: 0.2rem; padding: 0.2rem; border: 2px solid var(--line); border-radius: 999px; background: var(--panel); flex-wrap: wrap; }
+.seg button { min-height: 2.4rem; padding: 0 0.8rem; border: 0; border-radius: 999px; background: transparent; font-weight: 700; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--sel); font-weight: 800; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .chip { min-height: 2.6rem; padding: 0 1rem; border: 2px solid var(--line2); border-radius: 999px; background: var(--panel); font-weight: 700; }
@@ -67,8 +67,10 @@ h1, h2, h3 { margin: 0; }
 .chips.who .chip { border-color: transparent; }
 .chips.who .chip[aria-pressed="true"] { border-color: var(--ink2); }
 .chip.removable { border-color: var(--bad-line); }
-.field { width: 100%; min-height: 3rem; padding: 0 0.9rem; border: 2px solid var(--line2); border-radius: 0.9rem; background: var(--panel); color: var(--ink); font-size: max(16px, 1rem); }
+.field { width: 100%; min-width: 0; max-width: 100%; min-height: 3rem; padding: 0 0.9rem; border: 2px solid var(--line2); border-radius: 0.9rem; background: var(--panel); color: var(--ink); font-size: max(16px, 1rem); }
 .field.big { min-height: 3.4rem; font-size: max(16px, 1.25rem); }
+input[type="date"].field, input[type="time"].field { -webkit-appearance: none; appearance: none; display: block; }
+input[type="date"].field::-webkit-date-and-time-value, input[type="time"].field::-webkit-date-and-time-value { text-align: left; }
 .field:focus { border-color: var(--edge2); outline: none; }
 label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; font-size: 0.95rem; }
 .stack { display: flex; flex-direction: column; gap: 0.4rem; }
@@ -82,13 +84,14 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 
 /* ---------- Dialogs ---------- */
 .scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); display: flex; align-items: stretch; justify-content: center; }
-.dialog { width: 100%; background: var(--panel); padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1.2rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.9rem; overflow-y: auto; }
+.dialog { width: 100%; max-width: 100vw; overflow-x: hidden; background: var(--panel); padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1.2rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.9rem; overflow-y: auto; }
 .dlg-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .dlg-head h2 { font-size: 1.5rem; flex: 1 1 auto; min-width: 0; }
 .dlg-head .push + .btn { margin-left: 0; }
 .dlg-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-top: 0.4rem; }
 .dot { width: 1.2rem; height: 1.2rem; border-radius: 50%; flex-shrink: 0; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; align-items: end; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; align-items: end; }
+.fields label { min-width: 0; }
 .scope { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-weight: 700; }
 .add-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .add-row .field { flex: 1 1 12rem; }
@@ -163,8 +166,18 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 .map-btn { flex-shrink: 0; width: 3rem; display: flex; align-items: center; justify-content: center; color: var(--ink); border-left: 2px solid var(--panel); }
 .agenda-ev.tbd { outline: 2px dashed var(--edge2); outline-offset: -2px; }
 .agenda-ev.tbd .when { color: var(--ink2); }
-.when-pick { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.when-pick { grid-column: 1 / -1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .when-label { font-weight: 700; font-size: 0.95rem; }
+.where-wrap { position: relative; flex: 1 1 14rem; min-width: 0; }
+.sugg { display: flex; flex-direction: column; margin-top: 0.3rem; border: 2px solid var(--line2); border-radius: 0.9rem; background: var(--panel); overflow: hidden; }
+.sugg:empty { display: none; }
+.sugg button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; border: 0; border-bottom: 1px solid var(--row); background: transparent; padding: 0.6rem 0.8rem; text-align: left; color: var(--ink); }
+.sugg button:last-of-type { border-bottom: 0; }
+.sugg .s-main { font-weight: 700; }
+.sugg .s-sub { font-size: 0.85rem; color: var(--ink2); }
+.sugg .s-head { padding: 0.35rem 0.8rem 0.1rem; font-size: 0.75rem; font-weight: 800; color: var(--ink3); text-transform: uppercase; letter-spacing: 0.04em; }
+.sugg .s-credit { padding: 0.35rem 0.8rem; font-size: 0.75rem; color: var(--ink3); border-top: 1px solid var(--row); }
+.sugg .s-credit a { color: var(--ink2); }
 .where-row { display: flex; align-items: flex-end; gap: 0.6rem; flex-wrap: wrap; }
 .map-link { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; color: var(--ink); }
 .agenda-ev .when { flex: 0 0 6.6rem; font-weight: 800; font-size: 0.9rem; padding-top: 0.1rem; }
