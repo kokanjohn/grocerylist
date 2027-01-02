@@ -9,7 +9,7 @@ import * as settingsScreen from "./settings.js";
 import { initPlaces } from "./places.js";
 
 /* Shown in Settings as "Settings (vN)". Add 1 with every update. */
-export const VERSION = 11;
+export const VERSION = 12;
 
 const SCREENS = {
   calendar: { title: "Calendar", mod: calendar, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
@@ -32,7 +32,7 @@ const state = {
   status: "", weather: null, dialog: null, ready: false,
 };
 const demo = new URLSearchParams(location.search).has("demo");
-const large = window.matchMedia("(min-width: 900px) and (orientation: landscape)");
+const large = window.matchMedia("(min-width: 900px) and (min-height: 600px) and (orientation: landscape)");
 
 let store;
 const app = document.getElementById("app");

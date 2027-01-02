@@ -34,7 +34,7 @@ h1, h2, h3 { margin: 0; }
 .menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: space-around; background: var(--panel); border-top: 2px solid var(--line); padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); }
 .menu-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.4rem 0; border-radius: 0.9rem; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.8rem; }
 .menu-item[aria-current="page"] { background: var(--sel); font-weight: 800; }
-.page { padding: calc(0.8rem + env(safe-area-inset-top)) 0.9rem calc(5.5rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.7rem; }
+.page { padding: calc(0.8rem + env(safe-area-inset-top)) max(0.9rem, env(safe-area-inset-right)) calc(5.5rem + env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 0.7rem; }
 .top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 0.8rem; }
 .family { font-size: clamp(1.3rem, 6.4vw, 1.7rem); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -253,7 +253,7 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 .swatch[aria-pressed="true"] { border-color: var(--ink2); }
 
 /* ============ The frame and other wide landscape screens ============ */
-@media (min-width: 900px) and (orientation: landscape) {
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   html { font-size: max(13px, calc(100vw / 110)); }
   body { overflow: hidden; }
   #app { height: 100dvh; display: grid; grid-template-columns: 9.6rem minmax(0, 1fr); }
@@ -387,6 +387,32 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
   .switch span { width: 2.5rem; height: 2.5rem; top: 0.25rem; left: 0.25rem; }
   .switch[aria-checked="true"] span { left: 2.45rem; }
   .stepper span { font-size: 1.4rem; min-width: 9rem; }
+}
+
+/* ============ Phones held sideways (short, wide screens) ============ */
+@media (orientation: landscape) and (max-height: 599px) {
+  .menu { padding: 0.15rem env(safe-area-inset-right) calc(0.15rem + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+  .menu-item { flex-direction: row; justify-content: center; gap: 0.45rem; padding: 0.3rem 0; font-size: 0.85rem; }
+  .page { padding-top: calc(0.5rem + env(safe-area-inset-top)); padding-bottom: calc(3.6rem + env(safe-area-inset-bottom)); gap: 0.5rem; }
+  .top { display: flex; align-items: center; gap: 0.8rem; }
+  .family { font-size: 1.35rem; flex-shrink: 1; }
+  .tools { flex: 1; min-width: 0; flex-wrap: nowrap; }
+  .round.big { width: 2.6rem; height: 2.6rem; font-size: 1.5rem; }
+  .day-label { min-width: 7rem; }
+  .day-label strong { font-size: 1.1rem; }
+  .toast { bottom: calc(3.8rem + env(safe-area-inset-bottom)); }
+  .chores { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.6rem; align-items: stretch; }
+  .chore-col { border-radius: 1.1rem; }
+  .chore-who { font-size: 1.3rem; padding: 0.6rem 0.8rem 0; }
+  .chore-body { padding: 0 0.45rem; }
+  .chore-sub { font-size: 0.95rem; margin: 0.6rem 0.3rem 0.3rem; }
+  .c-row { padding: 0.1rem 0.2rem 0.1rem 0.7rem; }
+  .c-name { font-size: 0.95rem; padding: 0.5rem 0; }
+  .c-check { width: 2.6rem; height: 2.6rem; }
+  .chore-col.cards .c-list { grid-template-columns: minmax(0, 1fr); }
+  .c-emoji { height: 4.2rem; }
+  .c-emoji .emoji { font-size: 2.5rem; }
+  .c-card-foot { padding: 0 0.2rem 0 0.7rem; }
 }
 
 @media (prefers-reduced-motion: reduce) { .switch span { transition: none; } }
