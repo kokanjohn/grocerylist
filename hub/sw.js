@@ -3,8 +3,8 @@
    Only touches caches starting with "family-hub-", so the grocery app's caches are never removed.
    Bump CACHE to force old copies out. */
 const PREFIX = "family-hub-";
-const CACHE = PREFIX + "v1";
-const SHELL = ["./", "index.html", "app.css", "manifest.webmanifest", "js/main.js", "js/util.js", "js/store.js", "js/calendar.js", "js/lists.js", "js/settings.js"];
+const CACHE = PREFIX + "v2";
+const SHELL = ["./", "index.html", "app.css", "manifest.webmanifest", "js/main.js", "js/util.js", "js/store.js", "js/calendar.js", "js/lists.js", "js/settings.js", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 const CDN = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {
