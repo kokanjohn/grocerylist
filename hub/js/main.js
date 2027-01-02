@@ -9,7 +9,7 @@ import * as settingsScreen from "./settings.js";
 import { initPlaces } from "./places.js";
 
 /* Shown in Settings as "Settings (vN)". Add 1 with every update. */
-export const VERSION = 10;
+export const VERSION = 11;
 
 const SCREENS = {
   calendar: { title: "Calendar", mod: calendar, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },

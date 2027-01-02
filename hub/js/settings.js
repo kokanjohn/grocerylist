@@ -2,6 +2,7 @@
 
 import { esc, PALETTE, PALETTE_NAMES, timeLabel, tidy } from "./util.js";
 import { MEAL_DAYS, dayColorName } from "./lists.js";
+import { usesCards } from "./chores.js";
 
 const TABS = [["general", "Family"], ["device", "This device"], ["calendar", "Calendar"], ["chores", "Chores"], ["meals", "Meals"]];
 const ui = { tab: "general" };
@@ -50,8 +51,8 @@ export function render(ctx) {
     body += heading("Resetting");
     body += rowWrap("Daily chores uncheck at", "Early morning works best, before anyone is up.", stepper("choreReset", timeLabel(s.choreReset ?? 240), "daily reset time"));
     body += rowWrap("Weekly chores uncheck on", "At the same time of day.", seg("choreWeek", s.choreWeek ?? 0, [[0, "Sunday"], [1, "Monday"], [6, "Saturday"]]));
-    body += heading("Display");
-    body += rowWrap("Show “2 of 4 done” for each person", "", toggle("choreCounts", s.choreCounts !== false, "Show chore counts"));
+    body += heading("Picture cards");
+    (s.people || []).forEach((p, i) => { body += rowWrap(esc(p.name), i === 0 ? "Big pictures above each chore, for people who can’t read yet." : "", toggle("cards", usesCards(p), "Picture cards for " + p.name).replace('data-act="cards"', `data-act="cards" data-i="${i}"`)); });
   } else if (ui.tab === "meals") {
     body += heading("Day colors");
     MEAL_DAYS.forEach((d, i) => {
@@ -140,7 +141,7 @@ export const acts = {
   defWho: (ctx, d) => ctx.store.saveSettings({ defWho: d.v }),
   choreReset: (ctx, d) => ctx.store.saveSettings({ choreReset: ((ctx.state.settings.choreReset ?? 240) + +d.v + 1440) % 1440 }),
   choreWeek: (ctx, d) => ctx.store.saveSettings({ choreWeek: +d.v }),
-  choreCounts: (ctx) => ctx.store.saveSettings({ choreCounts: ctx.state.settings.choreCounts === false }),
+  cards: (ctx, d) => ctx.store.saveSettings({ people: ctx.state.settings.people.map((p, i) => (i === +d.i ? { ...p, cards: !usesCards(p) } : p)) }),
   dayColor: (ctx, d) => ctx.store.saveSettings({ mealColors: { ...(ctx.state.settings.mealColors || {}), [d.id]: d.c } }),
   signout: (ctx) => ctx.store.signOut(),
 };
