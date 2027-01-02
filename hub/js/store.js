@@ -129,7 +129,7 @@ function demoStore(cb) {
       ev("Pick up dessert", "Melissa", t, "15:00", "15:30"), ev("Family movie night", "Family", t, "19:00", "21:00"),
       ev("Brunch at Grandma’s", "Family", d(1), "11:00", "13:30"), ev("Swim lesson", "Nate", d(2), "09:00", "09:45", "weekly"),
       ev("Oil change", "John", d(2), "09:30", "10:30"), ev("Soccer", "Ollie", d(3), "10:00", "11:30", "weekly"),
-      { ...ev("Dentist", "John", d(4), "08:30", "09:30"), where: "123 Main St, Columbus, OH" }, ev("Book club", "Melissa", d(4), "19:00", "20:30", "monthly"), ev("Grandpa’s birthday", "Family", d(5), "", ""),
+      { ...ev("Dentist", "John", d(4), "08:30", "09:30"), where: "123 Main St, Columbus, OH" }, ev("Book club", "Melissa", d(4), "19:00", "20:30", "monthly"), ev("Grandpa’s birthday", "Family", d(5), "", ""), { ...ev("Haircut", "Nate", d(3), "", ""), tbd: true },
     ],
     chores: [ch("Melissa", "Pack lunches", "daily"), ch("Melissa", "Plan meals", "weekly", 6), ch("John", "Run dishwasher", "daily"), ch("John", "Trash & recycling out", "weekly", 3),
       ch("Ollie", "Make bed", "daily"), ch("Ollie", "Feed the cat", "daily"), ch("Ollie", "Clean room", "weekly", 6), ch("Nate", "Make bed", "daily"), ch("Nate", "Pick up toys", "weekly", 5)],

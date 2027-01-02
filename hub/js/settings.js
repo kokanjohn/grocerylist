@@ -6,7 +6,7 @@ import { MEAL_DAYS, dayTitle } from "./lists.js";
 const TABS = [["general", "Family"], ["device", "This device"], ["calendar", "Calendar"], ["chores", "Chores"], ["meals", "Meals"]];
 const ui = { tab: "general" };
 
-export function tools(ctx) { return `<span class="tool-label">Settings</span>`; }
+export function tools(ctx) { return `<span class="tool-label">Settings (v${ctx.version})</span>`; }
 
 const heading = (t) => `<h3 class="set-head">${esc(t)}</h3>`;
 const rowWrap = (label, help, control, extra = "") => `<div class="set-row"><div class="set-text"><div class="set-label">${label}${extra}</div>${help ? `<div class="set-help">${esc(help)}</div>` : ""}</div><div class="set-control">${control}</div></div>`;

@@ -25,7 +25,7 @@ function occurs(e, day) {
     default: return n === 0;
   }
 }
-const eventsOn = (ctx, day) => ctx.state.events.filter((e) => occurs(e, day)).sort((a, b) => (a.time || "").localeCompare(b.time || "") || a.title.localeCompare(b.title));
+const eventsOn = (ctx, day) => ctx.state.events.filter((e) => occurs(e, day)).sort((a, b) => (a.time || "").localeCompare(b.time || "") || (!a.time && !b.time ? !!a.tbd - !!b.tbd : 0) || a.title.localeCompare(b.title));
 const dayName = (day) => WD[weekday(day)] + ", " + shortDate(day);
 const endOf = (e) => Math.max(mins(e.end || e.time), mins(e.time) + 30);
 
@@ -66,7 +66,7 @@ function timeGrid(ctx) {
   const hours = []; for (let m = lo; m < hi; m += 60) hours.push(m);
   const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
   const heads = days.map((d) => `<button class="day-head ${d === t ? "is-today" : ""}" data-act="add" data-day="${d}" aria-label="Add event on ${dayName(d)}">${dayName(d)}${d === t ? " · Today" : ""}</button>`).join("");
-  const allDay = days.map((d) => `<div class="allday">${eventsOn(ctx, d).filter((e) => !e.time).map((e) => `<button class="ev-chip" style="background:${ctx.colorOf(e.who)}" data-act="open" data-id="${e.id}" data-day="${d}">${esc(e.title)}</button>`).join("")}</div>`).join("");
+  const allDay = days.map((d) => `<div class="allday">${eventsOn(ctx, d).filter((e) => !e.time).map((e) => `<button class="ev-chip ${e.tbd ? "tbd" : ""}" style="background:${ctx.colorOf(e.who)}" data-act="open" data-id="${e.id}" data-day="${d}">${e.tbd ? '<span class="tbd-tag">Time TBD</span> ' : ""}${esc(e.title)}</button>`).join("")}</div>`).join("");
   const cols = days.map((d) => {
     const list = eventsOn(ctx, d).filter((e) => e.time).map((e) => ({ e, a: mins(e.time), b: endOf(e) }));
     let cluster = [], lanes = [], end = -1;
@@ -79,7 +79,7 @@ function timeGrid(ctx) {
     });
     finish();
     const evs = list.map((x) => {
-      const compact = x.b - x.a < 50;
+      const compact = (x.b - x.a) / (hi - lo) < 0.075;
       return `<button class="ev-block ${compact ? "compact" : ""}" data-act="open" data-id="${x.e.id}" data-day="${d}"
         style="top:${pct(x.a)};height:calc(${pct(x.b)} - ${pct(x.a)});left:calc(${(x.lane / x.cols * 100).toFixed(3)}% + 2px);width:calc(${(100 / x.cols).toFixed(3)}% - 4px);background:${ctx.colorOf(x.e.who)}">
         <strong>${esc(x.e.title)}</strong><span>${rangeLabel(x.a, x.b)} · ${esc(x.e.who)}</span></button>`;
@@ -90,7 +90,7 @@ function timeGrid(ctx) {
   }).join("");
   return `<div class="grid5" data-swipe>
     <div></div>${heads}
-    <div class="allday-label">All day</div>${allDay}
+    <div class="allday-label">All day<br>or TBD</div>${allDay}
     <div class="gutter">${hours.map((m) => `<span style="top:${pct(m)}">${timeLabel(m)}</span>`).join("")}</div>${cols}
   </div>`;
 }
@@ -104,9 +104,9 @@ export function mapsUrl(addr) {
 const PIN = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 function agendaRow(ctx, e, d) {
   const where = (e.where || "").trim();
-  return `<div class="agenda-ev" style="--c:${ctx.colorOf(e.who)}">
+  return `<div class="agenda-ev ${e.tbd && !e.time ? "tbd" : ""}" style="--c:${ctx.colorOf(e.who)}">
     <button class="agenda-main" data-act="open" data-id="${e.id}" data-day="${d}">
-      <span class="when">${e.time ? rangeLabel(mins(e.time), endOf(e)) : "All day"}</span>
+      <span class="when">${e.time ? rangeLabel(mins(e.time), endOf(e)) : e.tbd ? "Time TBD" : "All day"}</span>
       <span class="what"><strong>${esc(e.title)}</strong><span>${esc(e.who)}${where ? " · " + esc(where) : ""}</span></span></button>
     ${where && !ctx.isLarge() ? `<a class="map-btn" href="${esc(mapsUrl(where))}" target="_blank" rel="noopener" aria-label="Open ${esc(where)} in Maps">${PIN}</a>` : ""}
   </div>`;
@@ -139,7 +139,7 @@ function monthView(ctx) {
       cells += `<button class="${cls}" data-act="pick" data-day="${d}" aria-label="${dayName(d)}, ${all.length} events"><span class="n">${+d.slice(8)}</span><span class="dots">${all.slice(0, 4).map((e) => `<i style="background:${ctx.colorOf(e.who)}"></i>`).join("")}</span></button>`;
     } else {
       cells += `<div class="${cls}"><button class="n" data-act="add" data-day="${d}" aria-label="Add event on ${dayName(d)}">${+d.slice(8)}</button>
-        ${all.slice(0, room).map((e) => `<button class="m-ev" style="background:${ctx.colorOf(e.who)}" data-act="open" data-id="${e.id}" data-day="${d}">${e.time ? timeLabel(mins(e.time), false) + " " : ""}${esc(e.title)}</button>`).join("")}
+        ${all.slice(0, room).map((e) => `<button class="m-ev" style="background:${ctx.colorOf(e.who)}" data-act="open" data-id="${e.id}" data-day="${d}">${e.time ? timeLabel(mins(e.time), false) + " " : e.tbd ? "TBD " : ""}${esc(e.title)}</button>`).join("")}
         ${all.length > room ? `<button class="more" data-act="jump" data-day="${d}">+${all.length - room} more</button>` : ""}</div>`;
     }
   }
@@ -178,9 +178,10 @@ function editor(ctx, ev, day, at) {
     ? { id: ev.id, day, who: ev.who, series: ev.repeat && ev.repeat !== "none", scope: "one", confirm: false }
     : { id: null, day, who: ctx.state.settings.defWho || "Family", series: false, scope: "all", confirm: false };
   const start = ev ? ev.time || "" : at || "", end = ev ? ev.end || "" : at ? hhmm(mins(at) + 60) : "";
+  f.when = ev ? (ev.time ? "time" : ev.tbd ? "tbd" : "allday") : "time";
   const read = () => ({
     title: document.getElementById("ev-title").value.trim(), date: document.getElementById("ev-date").value,
-    time: document.getElementById("ev-start").value, end: document.getElementById("ev-end").value,
+    time: f.when === "time" ? document.getElementById("ev-start").value : "", end: f.when === "time" ? document.getElementById("ev-end").value : "",
     where: (document.getElementById("ev-where") || {}).value?.trim() || "",
     repeat: document.getElementById("ev-repeat").value, until: (document.getElementById("ev-until") || {}).value || "",
   });
@@ -196,8 +197,10 @@ function editor(ctx, ev, day, at) {
         ${ev && ev.where && !ctx.isLarge() ? `<a class="btn map-link" href="${esc(mapsUrl(ev.where))}" target="_blank" rel="noopener">${PIN} Open in Maps</a>` : ""}</div>
       <div class="fields">
         <label>Date<input id="ev-date" type="date" class="field" value="${esc(ev ? day : day)}"></label>
-        <label>Starts <span class="muted">(blank = all day)</span><input id="ev-start" type="time" class="field" value="${esc(start)}" data-change="startChanged"></label>
-        <label>Ends<input id="ev-end" type="time" class="field" value="${esc(end)}"></label>
+        <div class="when-pick"><span class="when-label">Time</span><div class="seg" role="group" aria-label="Time">
+          <button data-act="when" data-v="time" aria-pressed="${f.when === "time"}">At a time</button><button data-act="when" data-v="allday" aria-pressed="${f.when === "allday"}">All day</button><button data-act="when" data-v="tbd" aria-pressed="${f.when === "tbd"}">Time TBD</button></div></div>
+        ${f.when === "time" ? `<label>Starts <span class="muted">(blank = TBD)</span><input id="ev-start" type="time" class="field" value="${esc(start)}" data-change="startChanged"></label>
+        <label>Ends<input id="ev-end" type="time" class="field" value="${esc(end)}"></label>` : ""}
         <label>Repeats<select id="ev-repeat" class="field" data-change="repeatChanged">${REPEATS.map(([v, l]) => `<option value="${v}" ${(ev ? ev.repeat || "none" : "none") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         ${repeat !== "none" ? `<label>Until <span class="muted">(optional)</span><input id="ev-until" type="date" class="field" value="${esc(ev ? ev.until || "" : "")}"></label>` : ""}
       </div>
@@ -212,6 +215,7 @@ function editor(ctx, ev, day, at) {
     acts: {
       close: () => ctx.closeDialog(),
       who: (d) => { f.who = d.name; ctx.refreshDialog(); },
+      when: (d) => { f.when = d.v; ctx.refreshDialog(); },
       scope: (d) => { f.scope = d.v; ctx.refreshDialog(); },
       repeatChanged: () => ctx.refreshDialog(),
       startChanged: () => {
@@ -224,7 +228,7 @@ function editor(ctx, ev, day, at) {
         if (!v.title) { document.getElementById("ev-title").focus(); return; }
         if (!v.date) return;
         const end = v.time ? (v.end && v.end > v.time ? v.end : hhmm(Math.min(mins(v.time) + 60, 1439))) : "";
-        const fields = { title: v.title, who: f.who, where: v.where, time: v.time, end, repeat: v.repeat, until: v.repeat === "none" ? "" : v.until };
+        const fields = { title: v.title, who: f.who, where: v.where, time: v.time, tbd: !v.time && f.when !== "allday", end, repeat: v.repeat, until: v.repeat === "none" ? "" : v.until };
         const store = ctx.store;
         if (!f.id) store.putEvent({ id: uid(), ...fields, date: v.date, skip: [] });
         else if (f.series && f.scope === "one") {

@@ -161,6 +161,10 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 .agenda-ev { display: flex; align-items: stretch; border-radius: 0.8rem; background: var(--c); color: var(--ink); }
 .agenda-main { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 0.8rem; border: 0; background: transparent; padding: 0.6rem 0.8rem; text-align: left; color: var(--ink); }
 .map-btn { flex-shrink: 0; width: 3rem; display: flex; align-items: center; justify-content: center; color: var(--ink); border-left: 2px solid var(--panel); }
+.agenda-ev.tbd { outline: 2px dashed var(--edge2); outline-offset: -2px; }
+.agenda-ev.tbd .when { color: var(--ink2); }
+.when-pick { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.when-label { font-weight: 700; font-size: 0.95rem; }
 .where-row { display: flex; align-items: flex-end; gap: 0.6rem; flex-wrap: wrap; }
 .map-link { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; color: var(--ink); }
 .agenda-ev .when { flex: 0 0 6.6rem; font-weight: 800; font-size: 0.9rem; padding-top: 0.1rem; }
@@ -245,6 +249,9 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
   .day-head.is-today { border-color: var(--edge); background: var(--soft); }
   .allday-label { align-self: center; text-align: right; font-size: 0.95rem; font-weight: 800; color: var(--ink3); }
   .allday { min-height: 2.9rem; padding: 0.2rem; border-radius: 0.8rem; background: var(--soft); display: flex; flex-direction: column; gap: 0.2rem; }
+  .ev-chip.tbd { outline: 2px dashed var(--edge2); outline-offset: -2px; font-weight: 700; }
+  .tbd-tag { font-weight: 800; font-size: 0.85em; color: var(--ink2); }
+  .allday-label { line-height: 1.15; }
   .ev-chip { border: 0; border-radius: 0.6rem; padding: 0.4rem 0.7rem; text-align: left; font-weight: 800; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
   .gutter { position: relative; }
   .gutter span { position: absolute; right: 0; transform: translateY(-50%); font-size: 0.95rem; font-weight: 700; color: var(--ink3); white-space: nowrap; }
@@ -257,8 +264,8 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
   .ev-block strong { font-size: 1.2rem; line-height: 1.2; }
   .ev-block span { font-size: 1rem; font-weight: 700; color: var(--ink4); white-space: nowrap; }
   .ev-block.compact { flex-direction: row; align-items: center; gap: 0.5rem; padding: 0 0.6rem; }
-  .ev-block.compact strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 1.05rem; }
-  .ev-block.compact span { flex-shrink: 0; font-size: 0.9rem; }
+  .ev-block.compact strong { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 2.5em; font-size: 1.05rem; }
+  .ev-block.compact span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; }
 
   .month { height: 100%; gap: 0.45rem; }
   .wd { font-size: 1.1rem; }

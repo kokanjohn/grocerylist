@@ -7,6 +7,9 @@ import * as lists from "./lists.js";
 import * as chores from "./chores.js";
 import * as settingsScreen from "./settings.js";
 
+/* Shown in Settings as "Settings (vN)". Add 1 with every update. */
+export const VERSION = 6;
+
 const SCREENS = {
   calendar: { title: "Calendar", mod: calendar, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
   chores: { title: "Chores", mod: chores, icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>' },
@@ -45,7 +48,7 @@ export const ctx = {
   openDialog(d) { state.dialog = d; renderDialog(true); },
   closeDialog() { state.dialog = null; renderDialog(true); },
   refreshDialog: () => renderDialog(false),
-  toast, setPref, svg,
+  toast, setPref, svg, version: VERSION,
 };
 
 /* ---------- Boot ---------- */
@@ -317,4 +320,16 @@ document.addEventListener("pointerup", (e) => {
 });
 
 /* ---------- Offline app install ---------- */
-if ("serviceWorker" in navigator && !demo) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("No offline support", e));
+if ("serviceWorker" in navigator && !demo) {
+  const hadWorker = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    // A new version just took over: reload once so every file is the new one (not while typing in a dialog)
+    if (!hadWorker || reloaded) return;
+    const go = () => { reloaded = true; location.reload(); };
+    if (state.dialog) { const t = setInterval(() => { if (!state.dialog) { clearInterval(t); go(); } }, 2000); } else go();
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch((e) => console.warn("No offline support", e));
+}
