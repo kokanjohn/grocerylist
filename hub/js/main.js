@@ -4,10 +4,12 @@ import { openStore, DEFAULT_SETTINGS } from "./store.js";
 import { esc, tapSound, nowLabel, setClock24, PALETTE } from "./util.js";
 import * as calendar from "./calendar.js";
 import * as lists from "./lists.js";
+import * as chores from "./chores.js";
 import * as settingsScreen from "./settings.js";
 
 const SCREENS = {
   calendar: { title: "Calendar", mod: calendar, icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
+  chores: { title: "Chores", mod: chores, icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>' },
   meals: { title: "Meals", mod: lists.meals, icon: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1-3 4-3 7h3v11"/>' },
   groceries: { title: "Groceries", mod: lists.groceries, icon: '<path d="M3 4h2l2.5 11h10L20 8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>' },
   settings: { title: "Settings", mod: settingsScreen, icon: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' },
@@ -22,7 +24,7 @@ export function setPref(k, v) { prefs[k] = v; try { localStorage.setItem(PREFS_K
 
 /* ---------- State ---------- */
 const state = {
-  user: undefined, settings: { ...DEFAULT_SETTINGS }, events: [], items: [], presets: {}, custom: {}, mealNames: {}, images: {},
+  user: undefined, settings: { ...DEFAULT_SETTINGS }, events: [], chores: [], items: [], presets: {}, custom: {}, mealNames: {}, images: {},
   status: "", weather: null, dialog: null, ready: false,
 };
 const demo = new URLSearchParams(location.search).has("demo");
@@ -56,6 +58,7 @@ async function boot() {
       auth(u) { state.user = u; render(); },
       settings(s) { state.settings = s; setClock24(s.clock === "24"); loadWeather(); render(); },
       events(v) { state.events = v; update(); },
+      chores(v) { state.chores = v; update(); },
       items(v) { state.items = v; update(); },
       presets(v) { state.presets = v; update(); },
       custom(v) { state.custom = v; update(); },
@@ -67,7 +70,7 @@ async function boot() {
     console.error(e);
     app.innerHTML = `<div class="center-screen"><h1 class="serif">Can’t connect</h1><p class="muted">Check your internet connection and reload the page.</p></div>`;
   }
-  setInterval(() => { tickClock(); if (routeName() === "calendar" && !state.dialog) update(); }, 15000);
+  setInterval(() => { tickClock(); if ((routeName() === "calendar" || routeName() === "chores") && !state.dialog) update(); }, 15000);
   setInterval(loadWeather, 30 * 60 * 1000);
   window.addEventListener("hashchange", () => { state.dialog = null; render(); renderDialog(true); });
   large.addEventListener("change", () => render());

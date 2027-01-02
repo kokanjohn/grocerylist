@@ -3,7 +3,7 @@
 import { esc, PALETTE, PALETTE_NAMES, timeLabel, tidy } from "./util.js";
 import { MEAL_DAYS, dayTitle } from "./lists.js";
 
-const TABS = [["general", "Family"], ["device", "This device"], ["calendar", "Calendar"], ["meals", "Meals"]];
+const TABS = [["general", "Family"], ["device", "This device"], ["calendar", "Calendar"], ["chores", "Chores"], ["meals", "Meals"]];
 const ui = { tab: "general" };
 
 export function tools(ctx) { return `<span class="tool-label">Settings</span>`; }
@@ -46,6 +46,12 @@ export function render(ctx) {
     body += rowWrap("Show a line at the current time", "", toggle("nowLine", s.nowLine !== false, "Show a line at the current time"));
     body += heading("New events");
     body += rowWrap("New events are for", "You can still change it for each event.", seg("defWho", s.defWho || "Family", ctx.people().map((x) => [x.name, x.name])));
+  } else if (ui.tab === "chores") {
+    body += heading("Resetting");
+    body += rowWrap("Daily chores uncheck at", "Early morning works best, before anyone is up.", stepper("choreReset", timeLabel(s.choreReset ?? 240), "daily reset time"));
+    body += rowWrap("Weekly chores uncheck on", "At the same time of day.", seg("choreWeek", s.choreWeek ?? 0, [[0, "Sunday"], [1, "Monday"], [6, "Saturday"]]));
+    body += heading("Display");
+    body += rowWrap("Show “2 of 4 done” for each person", "", toggle("choreCounts", s.choreCounts !== false, "Show chore counts"));
   } else if (ui.tab === "meals") {
     body += heading("Day names");
     MEAL_DAYS.forEach((d) => { body += rowWrap(d.day, "", `<button class="btn value" data-act="dayName" data-id="${d.id}">${esc(dayTitle(ctx, d))}</button>`); });
@@ -128,6 +134,9 @@ export const acts = {
   dayTo: (ctx, d) => { const s = ctx.state.settings; ctx.store.saveSettings({ dayTo: Math.max(Math.min(1440, (s.dayTo ?? 1260) + +d.v), (s.dayFrom ?? 420) + 120) }); },
   nowLine: (ctx) => ctx.store.saveSettings({ nowLine: ctx.state.settings.nowLine === false }),
   defWho: (ctx, d) => ctx.store.saveSettings({ defWho: d.v }),
+  choreReset: (ctx, d) => ctx.store.saveSettings({ choreReset: ((ctx.state.settings.choreReset ?? 240) + +d.v + 1440) % 1440 }),
+  choreWeek: (ctx, d) => ctx.store.saveSettings({ choreWeek: +d.v }),
+  choreCounts: (ctx) => ctx.store.saveSettings({ choreCounts: ctx.state.settings.choreCounts === false }),
   dayName: (ctx, d) => { const day = MEAL_DAYS.find((x) => x.id === d.id); ask(ctx, day.day + "’s name", dayTitle(ctx, day), (v) => ctx.store.setMealName(day.id, v === day.label ? "" : v)); },
   signout: (ctx) => ctx.store.signOut(),
 };

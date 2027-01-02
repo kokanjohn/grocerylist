@@ -26,9 +26,10 @@ export const DEFAULT_SETTINGS = {
   ],
   place: null, unit: "F", clock: "12",
   dayFrom: 7 * 60, dayTo: 21 * 60, weekStart: 0, defView: "days", defWho: "Family", nowLine: true,
+  choreReset: 4 * 60, choreWeek: 0, choreCounts: true,
 };
 
-/* cb: { auth(user | null | "denied"), settings(obj), events(list), items(list), presets(obj), custom(obj), mealNames(obj), images(obj), status(text) } */
+/* cb: { auth(user | null | "denied"), settings(obj), events(list), chores(list), items(list), presets(obj), custom(obj), mealNames(obj), images(obj), status(text) } */
 export async function openStore(cb, { demo = false } = {}) {
   return demo ? demoStore(cb) : firebaseStore(cb);
 }
@@ -47,6 +48,7 @@ async function firebaseStore(cb) {
   }
   const hubRef = fs.doc(db, "hub", "home");
   const eventsCol = fs.collection(db, "hub", "home", "events");
+  const choresCol = fs.collection(db, "hub", "home", "chores");
   const itemsCol = fs.collection(db, "lists", LIST_ID, "items");
   const meta = (n) => fs.doc(db, "lists", LIST_ID, "meta", n);
   const warn = (e) => { console.warn("Sync problem:", e); cb.status("error"); };
@@ -61,6 +63,7 @@ async function firebaseStore(cb) {
     };
     subs.push(fs.onSnapshot(hubRef, (s) => cb.settings({ ...DEFAULT_SETTINGS, ...(s.data() || {}) }), warn));
     subs.push(fs.onSnapshot(eventsCol, { includeMetadataChanges: true }, (s) => { cb.events(s.docs.map((d) => ({ id: d.id, ...d.data() }))); report(s); }, warn));
+    subs.push(fs.onSnapshot(choresCol, (s) => cb.chores(s.docs.map((d) => ({ id: d.id, ...d.data() }))), warn));
     subs.push(fs.onSnapshot(itemsCol, { includeMetadataChanges: true }, (s) => { cb.items(s.docs.map((d) => ({ id: d.id, ...d.data() }))); report(s); }, warn));
     subs.push(fs.onSnapshot(meta("presets"), (s) => cb.presets(s.data() || {}), warn));
     subs.push(fs.onSnapshot(meta("custom"), (s) => cb.custom(s.data() || {}), warn));
@@ -101,6 +104,8 @@ async function firebaseStore(cb) {
     saveSettings: (patch) => fs.setDoc(hubRef, clean(patch), { merge: true }).catch(warn),
     putEvent: (ev) => { const { id, ...rest } = ev; fs.setDoc(fs.doc(eventsCol, id), clean(rest)).catch(warn); },
     delEvent: (id) => fs.deleteDoc(fs.doc(eventsCol, id)).catch(warn),
+    putChore: (c) => { const { id, ...rest } = c; fs.setDoc(fs.doc(choresCol, id), clean(rest)).catch(warn); },
+    delChore: (id) => fs.deleteDoc(fs.doc(choresCol, id)).catch(warn),
     putItem: (x) => { const { id, ...rest } = x; fs.setDoc(fs.doc(itemsCol, id), clean(rest)).catch(warn); },
     patchItem: (id, p) => fs.updateDoc(fs.doc(itemsCol, id), clean(p)).catch(warn),
     patchItems: (list) => { const b = fs.writeBatch(db); list.forEach((u) => b.update(fs.doc(itemsCol, u.id), clean(u.patch))); b.commit().catch(warn); },
@@ -116,6 +121,7 @@ function demoStore(cb) {
   const K = "family-hub-demo-v1";
   const t = today(), d = (n) => addDays(t, n);
   const ev = (title, who, date, time, end, repeat = "none", until = "") => ({ id: uid(), title, who, date, time, end, repeat, until, skip: [] });
+  const ch = (who, name, freq, day = "") => ({ id: uid(), who, name, freq, day, doneFor: "", ts: Date.now() + Math.random() });
   const it = (area, name, checked = false, note = "") => ({ id: uid(), area, name, checked, note, ts: Date.now() + Math.random() });
   const sample = () => ({
     settings: { ...DEFAULT_SETTINGS },
@@ -125,6 +131,8 @@ function demoStore(cb) {
       ev("Oil change", "John", d(2), "09:30", "10:30"), ev("Soccer", "Ollie", d(3), "10:00", "11:30", "weekly"),
       ev("Dentist", "John", d(4), "08:30", "09:30"), ev("Book club", "Melissa", d(4), "19:00", "20:30", "monthly"), ev("Grandpa’s birthday", "Family", d(5), "", ""),
     ],
+    chores: [ch("Melissa", "Pack lunches", "daily"), ch("Melissa", "Plan meals", "weekly", 6), ch("John", "Run dishwasher", "daily"), ch("John", "Trash & recycling out", "weekly", 3),
+      ch("Ollie", "Make bed", "daily"), ch("Ollie", "Feed the cat", "daily"), ch("Ollie", "Clean room", "weekly", 6), ch("Nate", "Make bed", "daily"), ch("Nate", "Pick up toys", "weekly", 5)],
     items: [it("aisle2", "Laundry detergent"), it("aisle2", "Fabric softener"), it("cold", "Milk", false, "2%"), it("cold", "Eggs", true), it("produce", "Bananas"), it("meat", "Chicken"),
       it("meal-tue", "Tacos"), it("meal-tue", "Mexican rice"), it("meal-wed", "Stromboli"), it("meal-sun", "Tomato soup", true)],
     presets: {}, custom: {}, mealNames: { "meal-wed": "Whatever Wednesday" }, images: {},
@@ -133,7 +141,7 @@ function demoStore(cb) {
   try { s = JSON.parse(localStorage.getItem(K)) || sample(); } catch (e) { s = sample(); }
   const emit = () => {
     try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) { /* private mode */ }
-    cb.settings({ ...DEFAULT_SETTINGS, ...s.settings }); cb.events(s.events.map((x) => ({ ...x }))); cb.items(s.items.map((x) => ({ ...x })));
+    cb.settings({ ...DEFAULT_SETTINGS, ...s.settings }); cb.events(s.events.map((x) => ({ ...x }))); cb.chores((s.chores || []).map((x) => ({ ...x }))); cb.items(s.items.map((x) => ({ ...x })));
     cb.presets({ ...s.presets }); cb.custom({ ...s.custom }); cb.mealNames({ ...s.mealNames }); cb.images({ ...s.images }); cb.status("demo");
   };
   setTimeout(() => { cb.auth({ email: "demo", displayName: "Demo" }); emit(); }, 0);
@@ -142,6 +150,7 @@ function demoStore(cb) {
     demo: true,
     signIn() {}, signOut() { localStorage.removeItem(K); location.reload(); }, userEmail: () => "demo mode",
     saveSettings(p) { s.settings = { ...s.settings, ...p }; emit(); },
+    putChore(x) { s.chores = s.chores || []; upsert(s.chores, x); emit(); }, delChore(id) { s.chores = (s.chores || []).filter((x) => x.id !== id); emit(); },
     putEvent(x) { upsert(s.events, x); emit(); }, delEvent(id) { s.events = s.events.filter((x) => x.id !== id); emit(); },
     putItem(x) { upsert(s.items, x); emit(); },
     patchItem(id, p) { const x = s.items.find((y) => y.id === id); if (x) Object.assign(x, p); emit(); },

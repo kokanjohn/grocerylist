@@ -173,6 +173,17 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
 .dots i { width: 0.45rem; height: 0.45rem; border-radius: 50%; filter: saturate(2.2) brightness(0.9); }
 .picked-day { margin-top: 0.8rem; }
 
+/* ---------- Chores ---------- */
+.chores { display: flex; flex-direction: column; gap: 0.8rem; }
+.chore-col { border: 2px solid var(--line); border-radius: 1.1rem; overflow: hidden; background: var(--panel); display: flex; flex-direction: column; }
+.chore-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem 0.6rem 1rem; color: var(--ink); }
+.chore-head h2 { flex: 1; font-size: 1.4rem; }
+.chore-head .count { font-weight: 800; font-size: 0.85rem; color: var(--ink4); }
+.chore-body { padding: 0.2rem 0.5rem 0.6rem; }
+.chore-sub { font-size: 0.85rem; font-weight: 800; color: var(--ink2); margin: 0.6rem 0.3rem 0.1rem; }
+.due { flex-shrink: 0; margin-right: 0.3rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--key); font-weight: 800; font-size: 0.8rem; }
+.due-today { background: rgba(250, 215, 110, 0.55); }
+
 /* ---------- Settings ---------- */
 .settings { display: flex; flex-direction: column; gap: 0.8rem; }
 .set-tabs { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.2rem; }
@@ -278,6 +289,16 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 700; fo
   .meal-day .item-name { font-size: 1.3rem; }
   .meal-day .check { width: 2.7rem; }
   .add-meal { min-height: 3.1rem; font-size: 1.2rem; }
+
+  /* Chores */
+  .chores { height: 100%; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.8rem; }
+  .chore-col { min-height: 0; border-radius: 1.4rem; }
+  .chore-head { padding: 0.9rem 1rem 0.9rem 1.2rem; }
+  .chore-head h2 { font-size: 2rem; }
+  .chore-head .count { font-size: 1.1rem; }
+  .chore-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0.4rem 0.7rem 0.8rem; }
+  .chore-sub { font-size: 1.1rem; margin: 0.8rem 0.3rem 0.2rem; }
+  .due { font-size: 1rem; padding: 0.2rem 0.75rem; }
 
   /* Settings */
   .screen-settings { overflow: hidden; }
